@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="SRT 메이커" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#2563eb" />
-  <title>SRT 자막 메이커 — 클로바노트 대본 자동 자막 변환기</title>
+  <title>SRT 자막 메이커 & 자막 영상 내보내기 — 100% 로컬 웹앱</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -62,8 +62,8 @@
           </svg>
         </div>
         <div>
-          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-tight">SRT 자막 메이커</h1>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400">클로바노트 대본 → 영상 자막 자동 생성</p>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-tight">SRT 자막 & 영상 메이커</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">대본 자동 분할 · SRT 저장 · 자막 입힌 동영상 내보내기</p>
         </div>
       </div>
 
@@ -84,100 +84,43 @@
         <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
       </svg>
       <div class="leading-relaxed">
-        불러온 <strong>동영상·오디오·대본 파일은 외부 서버로 절대 전송되지 않으며</strong> 현재 스마트폰/PC 브라우저 안에서만 안전하게 처리됩니다. 홈 화면에 추가해 앱처럼 사용하세요.
+        불러온 <strong>동영상·오디오·대본은 외부 서버로 절대 업로드되지 않으며</strong> 스마트폰/PC 브라우저 내부에서만 안전하게 처리됩니다. GitHub Pages 배포 및 홈 화면 추가(iPhone·Android)를 지원합니다.
       </div>
     </div>
 
-    <!-- STEP 1: 미디어 불러오기 및 실시간 자막 미리보기 (선택) -->
+    <!-- STEP 1: 대본 입력 및 클로바노트 포맷 자동 정리 -->
     <section class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 space-y-4">
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <div class="flex items-center gap-2">
           <span class="px-2 py-0.5 text-xs font-bold rounded-lg bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300">STEP 1</span>
-          <h2 class="text-base font-bold text-slate-900 dark:text-white">영상/오디오 불러오기 <span class="text-xs font-normal text-slate-400">(선택)</span></h2>
-        </div>
-        <span id="mediaStatusBadge" class="text-xs text-slate-500 dark:text-slate-400">미디어를 열면 전체 길이가 자동 입력됩니다</span>
-      </div>
-
-      <!-- 파일 선택 버튼 영역 -->
-      <div class="flex flex-wrap items-center gap-2">
-        <label for="mediaFileInput" class="cursor-pointer flex-1 min-w-[200px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold text-sm transition">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-blue-600 dark:text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polygon points="23 7 16 12 23 17 23 7" />
-            <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
-          </svg>
-          <span>내 기기에서 영상(.mp4/.mov) · 음성(.m4a/.mp3) 열기</span>
-        </label>
-        <input id="mediaFileInput" type="file" accept="video/*,audio/*,.mp4,.mov,.m4a,.mp3,.wav,.aac" class="hidden" />
-
-        <button id="clearMediaBtn" type="button" class="hidden px-3.5 py-3 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-rose-600 dark:text-rose-300 text-xs font-semibold transition">
-          미디어 닫기
-        </button>
-      </div>
-
-      <!-- 플레이어 & 실시간 자막 오버레이 컨테이너 -->
-      <div id="playerWrapper" class="hidden space-y-2">
-        <div class="relative w-full rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-inner">
-          <!-- 비디오/오디오 겸용 엘리먼트 -->
-          <video id="mediaPlayer" playsinline controls class="w-full max-h-[340px] object-contain bg-black"></video>
-
-          <!-- 오디오 파일일 때 보여줄 비주얼 배경 -->
-          <div id="audioBackdrop" class="hidden w-full py-12 px-4 flex flex-col items-center justify-center bg-gradient-to-b from-slate-900 to-slate-950 text-slate-300 pointer-events-none">
-            <div class="w-12 h-12 rounded-full bg-blue-600/20 border border-blue-500/40 flex items-center justify-center mb-2">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z" />
-              </svg>
-            </div>
-            <p id="audioFileNameLabel" class="text-xs font-medium text-slate-400 truncate max-w-xs">오디오 재생 중</p>
-          </div>
-
-          <!-- 하단 실시간 자막 미리보기 오버레이 -->
-          <div class="pointer-events-none absolute bottom-12 left-0 right-0 px-3 flex justify-center">
-            <div id="liveSubtitleOverlay" class="hidden max-w-[92%] bg-black/75 backdrop-blur-[2px] text-white text-center text-sm sm:text-base font-semibold px-3.5 py-1.5 rounded-xl subtitle-shadow whitespace-pre-line leading-snug"></div>
-          </div>
+          <h2 class="text-base font-bold text-slate-900 dark:text-white">대본 입력 · 기존 SRT 불러오기</h2>
         </div>
 
-        <!-- 현재 재생 시간 및 빠른 이동 컨트롤 -->
-        <div class="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 px-1 flex-wrap gap-2">
-          <div>
-            현재 시각: <strong id="currentTimeReadout" class="font-mono text-blue-600 dark:text-blue-400">00:00:00,000</strong>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button type="button" id="seekBackBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 font-medium">-2초</button>
-            <button type="button" id="playPauseBtn" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700">재생/일시정지</button>
-            <button type="button" id="seekForwardBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 font-medium">+2초</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- STEP 2: 대본 입력 및 클로바노트 포맷 자동 정리 -->
-    <section class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 space-y-4">
-      <div class="flex items-center justify-between gap-2 flex-wrap">
-        <div class="flex items-center gap-2">
-          <span class="px-2 py-0.5 text-xs font-bold rounded-lg bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300">STEP 2</span>
-          <h2 class="text-base font-bold text-slate-900 dark:text-white">대본 붙여넣기 · 텍스트 정리</h2>
-        </div>
-
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5 flex-wrap">
           <!-- 샘플 불러오기 버튼 -->
           <button id="loadSampleBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-xs font-semibold transition">
             샘플 대본 넣기
           </button>
 
-          <!-- 기존 .txt / .srt 파일 불러오기 -->
+          <!-- 기존 .srt / .txt 파일 불러오기 -->
           <label for="textFileInput" class="cursor-pointer px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition">
-            .txt / .srt 열기
+            기존 .srt / .txt 열기
           </label>
-          <input id="textFileInput" type="file" accept=".txt,.srt,text/plain" class="hidden" />
+          <input id="textFileInput" type="file" accept=".srt,.txt,text/plain" class="hidden" />
+
+          <!-- 초기화 버튼 -->
+          <button id="resetAllBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300 text-xs font-semibold transition">
+            초기화
+          </button>
         </div>
       </div>
 
       <!-- 대본 텍스트 영역 -->
       <div class="space-y-1.5">
-        <textarea id="rawTranscriptInput" rows="7" placeholder="여기에 클로바노트에서 복사한 텍스트(예: '참석자 1 00:02' 포함)나 일반 대본을 그대로 붙여넣으세요.&#10;기존 .srt 자막 파일을 열면 시간 구간까지 그대로 불러와 바로 편집할 수 있습니다." class="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/60 p-3.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-500 transition"></textarea>
+        <textarea id="rawTranscriptInput" rows="6" placeholder="여기에 클로바노트에서 복사한 텍스트(예: '참석자 1 00:02' 포함)나 일반 대본을 붙여넣으세요.&#10;기존 .srt 파일을 열거나 붙여넣으면 시간 구간을 그대로 유지한 채 편집·영상 합성을 할 수 있습니다." class="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/60 p-3.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-500 transition"></textarea>
         <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
           <span id="charCountLabel">글자 수: 0자</span>
-          <button id="clearTextBtn" type="button" class="text-rose-500 hover:underline font-medium">입력 비우기</button>
+          <button id="clearTextBtn" type="button" class="text-rose-500 hover:underline font-medium">입력창만 비우기</button>
         </div>
       </div>
 
@@ -200,12 +143,12 @@
         </label>
       </div>
 
-      <!-- 자주 틀리는 음성인식 오타 찾아 바꾸기 -->
+      <!-- 자주 틀리는 음성인식 오타 사전 교정 & 찾아 바꾸기 -->
       <div class="bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3.5 space-y-2.5">
-        <div class="flex items-center justify-between flex-wrap gap-1">
-          <span class="text-xs font-bold text-slate-700 dark:text-slate-200">음성인식 오타 찾아 바꾸기</span>
-          <button id="presetTypoBtn" type="button" class="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline">
-            자주 틀리는 예시 일괄 교정(보식→보습, 재형→제형 등)
+        <div class="flex items-center justify-between flex-wrap gap-1.5">
+          <span class="text-xs font-bold text-slate-700 dark:text-slate-200">음성인식 오타 사전 & 직접 치환</span>
+          <button id="presetTypoBtn" type="button" class="px-2.5 py-1 rounded-lg bg-blue-100/80 dark:bg-blue-900/50 text-[11px] font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-200/70 transition">
+            오타 사전 일괄 교정 (보식→보습, 재형→제형, 2000 탄력→미백 탄력 등)
           </button>
         </div>
         <div class="flex flex-col sm:flex-row gap-2">
@@ -216,47 +159,21 @@
           </button>
         </div>
       </div>
-    </section>
 
-    <!-- STEP 3: 한국어 자막 자동 분할 및 시간 배분 설정 -->
-    <section class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 space-y-4">
-      <div class="flex items-center gap-2">
-        <span class="px-2 py-0.5 text-xs font-bold rounded-lg bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300">STEP 3</span>
-        <h2 class="text-base font-bold text-slate-900 dark:text-white">자막 분할 · 시간 배분 설정</h2>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-        <!-- 전체 길이 입력 -->
-        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 space-y-1.5">
-          <label class="block text-xs font-bold text-slate-700 dark:text-slate-200">전체 영상/음성 길이 (분 : 초)</label>
-          <div class="flex items-center gap-2">
-            <input id="durationMinInput" type="number" min="0" max="180" value="1" class="w-20 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-mono text-center" />
-            <span class="font-bold text-slate-500">분</span>
-            <input id="durationSecInput" type="number" min="0" max="59.9" step="0.1" value="58" class="w-24 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-mono text-center" />
-            <span class="font-bold text-slate-500">초</span>
-          </div>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400">미디어 파일을 열면 실제 길이가 자동 반영됩니다.</p>
-        </div>
-
-        <!-- 시작 여백 입력 -->
-        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 space-y-1.5">
-          <label for="startMarginInput" class="block text-xs font-bold text-slate-700 dark:text-slate-200">첫 자막 시작 여백 (초)</label>
-          <div class="flex items-center gap-2">
-            <input id="startMarginInput" type="number" min="0" max="30" step="0.1" value="0.8" class="w-28 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-mono text-center" />
-            <span class="text-xs text-slate-600 dark:text-slate-300">초 뒤부터 첫 자막 시작</span>
-          </div>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400">초반 숨소리나 배경 소음을 건너뛸 때 유용합니다.</p>
-        </div>
-
-        <!-- 한 줄 최대 글자 수 슬라이더 -->
+      <!-- 분할 옵션 설정 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+        <!-- 한 줄 최대 글자 수 (슬라이더 + 숫자 입력 연동) -->
         <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 space-y-2">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <label for="maxCharsSlider" class="text-xs font-bold text-slate-700 dark:text-slate-200">한 줄 최대 글자 수</label>
-            <span class="text-xs font-bold text-blue-600 dark:text-blue-400"><span id="maxCharsValue">16</span>자 내외</span>
+            <div class="flex items-center gap-1">
+              <input id="maxCharsNumber" type="number" min="8" max="32" value="16" class="w-14 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-xs font-mono font-bold text-center text-blue-600 dark:text-blue-400" />
+              <span class="text-xs font-semibold text-slate-500">자</span>
+            </div>
           </div>
-          <input id="maxCharsSlider" type="range" min="10" max="28" value="16" class="w-full cursor-pointer" />
+          <input id="maxCharsSlider" type="range" min="8" max="32" value="16" class="w-full cursor-pointer" />
           <div class="flex justify-between text-[11px] text-slate-400">
-            <span>10자 (숏폼/세로)</span>
+            <span>10자 (세로 숏폼)</span>
             <span>16자 (권장)</span>
             <span>28자 (가로 영상)</span>
           </div>
@@ -264,16 +181,38 @@
 
         <!-- 자막당 최대 줄 수 선택 -->
         <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 space-y-2">
-          <label class="block text-xs font-bold text-slate-700 dark:text-slate-200">자막 1개당 줄 수</label>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-200">자막 1개당 최대 줄 수</label>
           <div class="grid grid-cols-2 gap-2">
             <button type="button" data-lines="1" class="lines-option-btn py-2 px-3 rounded-xl border text-xs font-semibold transition border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300">
-              1줄 자막 (깔끔)
+              1줄 자막 (숏폼)
             </button>
             <button type="button" data-lines="2" class="lines-option-btn py-2 px-3 rounded-xl border text-xs font-semibold transition border-blue-600 bg-blue-600 text-white shadow-sm">
               최대 2줄 (표준)
             </button>
           </div>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400">마침표·물음표 뒤 호흡과 글자 수에 비례해 배분됩니다.</p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">한국어 어절과 쉼표·마침표 호흡에 비례해 배분합니다.</p>
+        </div>
+
+        <!-- 전체 영상/오디오 길이 -->
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 space-y-1.5">
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-200">전체 영상/오디오 길이 (분 : 초)</label>
+          <div class="flex items-center gap-2">
+            <input id="durationMinInput" type="number" min="0" max="180" value="1" class="w-20 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-mono text-center" />
+            <span class="font-bold text-slate-500 text-xs">분</span>
+            <input id="durationSecInput" type="number" min="0" max="59.9" step="0.1" value="58" class="w-24 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-mono text-center" />
+            <span class="font-bold text-slate-500 text-xs">초</span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">아래에서 동영상을 불러오면 실제 길이가 자동 반영됩니다.</p>
+        </div>
+
+        <!-- 첫 자막 시작 여백 -->
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 space-y-1.5">
+          <label for="startMarginInput" class="block text-xs font-bold text-slate-700 dark:text-slate-200">첫 자막 시작 여백 (초)</label>
+          <div class="flex items-center gap-2">
+            <input id="startMarginInput" type="number" min="0" max="30" step="0.1" value="0.8" class="w-24 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-mono text-center" />
+            <span class="text-xs text-slate-600 dark:text-slate-300">초 뒤부터 첫 자막 시작</span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">초반 숨소리나 배경 소음을 건너뛸 때 조절하세요.</p>
         </div>
       </div>
 
@@ -282,111 +221,328 @@
         <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
         </svg>
-        <span>자막 자동 생성 / 시간 재계산</span>
+        <span>자막 자동 분할 및 타임스탬프 생성</span>
       </button>
     </section>
 
-    <!-- STEP 4: 구간별 편집 및 싱크 미세 조정 -->
+    <!-- STEP 2: 구간별 자막 리스트 편집기 & SRT 다운로드 -->
     <section class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 space-y-4">
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <div class="flex items-center gap-2">
-          <span class="px-2 py-0.5 text-xs font-bold rounded-lg bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300">STEP 4</span>
-          <h2 class="text-base font-bold text-slate-900 dark:text-white">구간별 편집 · 싱크 미세 조정</h2>
+          <span class="px-2 py-0.5 text-xs font-bold rounded-lg bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300">STEP 2</span>
+          <h2 class="text-base font-bold text-slate-900 dark:text-white">구간별 자막 편집 · SRT 저장</h2>
         </div>
         <span id="segmentSummaryBadge" class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300">
           총 0개 구간
         </span>
       </div>
 
-      <!-- 전체 자막 싱크 일괄 당기기/밀기 바 -->
+      <!-- 전체 자막 싱크 일괄 당기기/밀기 바 (±0.5초, ±1.0초) -->
       <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div class="text-xs font-semibold text-slate-700 dark:text-slate-200">
-          전체 자막 싱크 일괄 이동
-          <span class="block sm:inline text-[11px] font-normal text-slate-500 dark:text-slate-400">(말소리보다 자막이 빠르거나 늦을 때)</span>
+          전체 싱크 일괄 밀기/당기기
+          <span class="block sm:inline text-[11px] font-normal text-slate-500 dark:text-slate-400">(구간 카드 클릭 시 아래 영상이 해당 시간으로 이동)</span>
         </div>
         <div class="grid grid-cols-4 gap-1.5">
-          <button type="button" data-shift="-1.0" class="shift-all-btn px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 text-xs font-bold font-mono">-1.0초</button>
-          <button type="button" data-shift="-0.2" class="shift-all-btn px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 text-xs font-bold font-mono">-0.2초</button>
-          <button type="button" data-shift="0.2" class="shift-all-btn px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 text-xs font-bold font-mono">+0.2초</button>
-          <button type="button" data-shift="1.0" class="shift-all-btn px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 text-xs font-bold font-mono">+1.0초</button>
+          <button type="button" data-shift="-1.0" class="shift-all-btn px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold font-mono">-1.0초</button>
+          <button type="button" data-shift="-0.5" class="shift-all-btn px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold font-mono">-0.5초</button>
+          <button type="button" data-shift="0.5" class="shift-all-btn px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold font-mono">+0.5초</button>
+          <button type="button" data-shift="1.0" class="shift-all-btn px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold font-mono">+1.0초</button>
         </div>
       </div>
 
-      <!-- 자막 카드 리스트 -->
-      <div id="segmentsListContainer" class="space-y-3">
-        <!-- 초기 빈 상태 안내 -->
+      <!-- 자막 카드 리스트 (스크롤 가능한 깔끔한 컨테이너) -->
+      <div id="segmentsListContainer" class="space-y-3 max-h-[460px] overflow-y-auto pr-1">
         <div class="text-center py-10 px-4 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 text-sm">
-          위에서 대본을 입력하거나 <strong>[샘플 대본 넣기]</strong> 후 <strong>[자막 자동 생성]</strong>을 눌러주세요.
+          STEP 1에서 대본을 입력하거나 <strong>[샘플 대본 넣기]</strong>를 눌러 자막을 생성해 주세요.
         </div>
       </div>
 
       <!-- 맨 아래 새 구간 추가 버튼 -->
-      <div class="pt-1">
-        <button id="addLastSegmentBtn" type="button" class="w-full py-2.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 transition">
-          + 맨 끝에 새 자막 구간 추가
-        </button>
+      <button id="addLastSegmentBtn" type="button" class="w-full py-2.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 transition">
+        + 맨 끝에 새 자막 구간 추가
+      </button>
+
+      <!-- 파일명 & SRT 다운로드 / 복사 영역 -->
+      <div class="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+          <label for="exportFilenameInput" class="text-xs font-bold text-slate-700 dark:text-slate-200 shrink-0">저장 파일 이름</label>
+          <div class="flex items-center flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2">
+            <input id="exportFilenameInput" type="text" value="20261221_talk" class="w-full bg-transparent text-sm font-mono focus:outline-none" />
+            <span class="text-sm font-mono font-bold text-slate-500 select-none">.srt</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <button id="downloadSrtBtn" type="button" class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-1.5 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4" />
+            </svg>
+            <span>.srt 파일 다운로드</span>
+          </button>
+
+          <button id="shareSrtBtn" type="button" class="py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-1.5 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+            </svg>
+            <span>iPhone 파일 공유/저장</span>
+          </button>
+
+          <button id="copySrtBtn" type="button" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+              <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+            </svg>
+            <span>SRT 텍스트 복사</span>
+          </button>
+        </div>
+
+        <!-- SRT 원문 미리보기 -->
+        <details class="group rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 overflow-hidden">
+          <summary class="cursor-pointer px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center justify-between select-none">
+            <span>표준 SRT 원문 텍스트 미리보기 (UTF-8)</span>
+            <span class="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <div class="px-3.5 pb-3.5">
+            <textarea id="srtPreviewTextarea" readonly rows="7" class="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 text-xs font-mono text-slate-700 dark:text-slate-300 focus:outline-none"></textarea>
+          </div>
+        </details>
       </div>
     </section>
 
-    <!-- STEP 5: SRT 파일 다운로드 및 공유 / 미리보기 -->
+    <!-- STEP 3: 원본 동영상 불러오기 & Canvas 실시간 자막 합성 미리보기 + 스타일 설정 -->
+    <section id="videoStudioSection" class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 space-y-4">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 text-xs font-bold rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300">STEP 3</span>
+          <h2 class="text-base font-bold text-slate-900 dark:text-white">원본 동영상 불러오기 · 실시간 자막 미리보기</h2>
+        </div>
+        <span id="mediaStatusBadge" class="text-xs text-slate-500 dark:text-slate-400">영상을 열면 길이가 자동 연동됩니다</span>
+      </div>
+
+      <!-- 로컬 비디오/오디오 파일 선택 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <label for="mediaFileInput" class="cursor-pointer flex-1 min-w-[220px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800/70 text-indigo-800 dark:text-indigo-200 font-bold text-sm transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-indigo-600 dark:text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polygon points="23 7 16 12 23 17 23 7" />
+            <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+          </svg>
+          <span>원본 동영상(.mp4 / .mov / .webm) 또는 음성 선택</span>
+        </label>
+        <input id="mediaFileInput" type="file" accept="video/*,audio/*,.mp4,.mov,.webm,.m4a,.mp3,.wav" class="hidden" />
+
+        <button id="clearMediaBtn" type="button" class="hidden px-3.5 py-3 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-rose-600 dark:text-rose-300 text-xs font-semibold transition">
+          영상 닫기
+        </button>
+      </div>
+
+      <!-- 숨겨진 원본 미디어 소스 엘리먼트 (playsinline 필수) -->
+      <video id="sourceVideo" playsinline webkit-playsinline preload="metadata" class="hidden"></video>
+
+      <!-- Canvas 실시간 합성 플레이어 영역 -->
+      <div id="canvasPlayerContainer" class="space-y-2.5">
+        <div class="relative w-full rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 flex items-center justify-center min-h-[210px] max-h-[440px]">
+          <canvas id="previewCanvas" class="max-w-full max-h-[430px] w-auto h-auto block mx-auto"></canvas>
+
+          <!-- 영상 미선택 시 안내 오버레이 -->
+          <div id="emptyCanvasPrompt" class="absolute inset-0 flex flex-col items-center justify-center p-5 text-center bg-slate-950/85 text-slate-300 pointer-events-none">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-slate-500 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+              <rect x="2" y="4" width="20" height="16" rx="3" />
+              <polygon points="10 9 15 12 10 15 10 9" fill="currentColor" />
+            </svg>
+            <p class="text-xs sm:text-sm font-semibold text-slate-200">동영상을 불러오면 자막이 합성된 화면을 미리 볼 수 있습니다</p>
+            <p class="text-[11px] text-slate-400 mt-1">아래 스타일 설정도 캔버스 미리보기에 즉시 반영됩니다</p>
+          </div>
+        </div>
+
+        <!-- 커스텀 플레이어 컨트롤 바 -->
+        <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/80 space-y-2">
+          <!-- 탐색 시크바 -->
+          <input id="videoSeekSlider" type="range" min="0" max="100" step="0.05" value="0" disabled class="w-full cursor-pointer disabled:opacity-40" />
+
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5">
+              <button id="playPauseBtn" type="button" disabled class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white text-xs font-bold transition">
+                ▶ 재생
+              </button>
+              <button id="seekBackBtn" type="button" disabled class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 disabled:opacity-40 text-xs font-semibold">
+                -2초
+              </button>
+              <button id="seekForwardBtn" type="button" disabled class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 disabled:opacity-40 text-xs font-semibold">
+                +2초
+              </button>
+              <button id="muteToggleBtn" type="button" disabled class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 disabled:opacity-40 text-xs font-semibold">
+                🔊 소리 켜짐
+              </button>
+            </div>
+
+            <div class="text-xs font-mono font-semibold text-slate-700 dark:text-slate-300">
+              <span id="currentTimeReadout" class="text-blue-600 dark:text-blue-400">00:00.0</span>
+              <span class="text-slate-400"> / </span>
+              <span id="totalTimeReadout">00:00.0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 자막 디자인 / 스타일 커스터마이징 패널 -->
+      <div class="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">자막 스타일 커스터마이징</h3>
+          <button id="resetStyleBtn" type="button" class="text-[11px] font-semibold text-slate-500 hover:text-blue-600 underline">
+            기본 스타일 복원
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- 글자 크기 (소/중/대 빠른 프리셋 + 슬라이더) -->
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="styleFontSizeSlider" class="text-xs font-bold text-slate-700 dark:text-slate-200">글자 크기</label>
+              <div class="flex items-center gap-1">
+                <button type="button" data-fsize="3.6" class="fsize-preset-btn px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[11px] font-semibold">소</button>
+                <button type="button" data-fsize="4.8" class="fsize-preset-btn px-2 py-0.5 rounded bg-blue-600 text-white border border-blue-600 text-[11px] font-semibold">중</button>
+                <button type="button" data-fsize="6.4" class="fsize-preset-btn px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[11px] font-semibold">대</button>
+                <span id="styleFontSizeLabel" class="text-xs font-mono font-bold text-blue-600 dark:text-blue-400 ml-1">4.8%</span>
+              </div>
+            </div>
+            <input id="styleFontSizeSlider" type="range" min="2.5" max="9.0" step="0.1" value="4.8" class="w-full cursor-pointer" />
+          </div>
+
+          <!-- 하단 여백 위치 슬라이더 -->
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="styleBottomMarginSlider" class="text-xs font-bold text-slate-700 dark:text-slate-200">하단 여백 위치</label>
+              <span id="styleBottomMarginLabel" class="text-xs font-mono font-bold text-blue-600 dark:text-blue-400">8%</span>
+            </div>
+            <input id="styleBottomMarginSlider" type="range" min="2" max="45" step="1" value="8" class="w-full cursor-pointer" />
+          </div>
+
+          <!-- 글자 색상 & 외곽선 두께/색상 -->
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-200">글자색 / 외곽선</label>
+              <div class="flex items-center gap-2">
+                <label class="flex items-center gap-1 text-[11px] text-slate-600 dark:text-slate-300">
+                  <span>글자</span>
+                  <input id="styleTextColorInput" type="color" value="#ffffff" class="w-7 h-6 rounded cursor-pointer border-0 bg-transparent" />
+                </label>
+                <label class="flex items-center gap-1 text-[11px] text-slate-600 dark:text-slate-300">
+                  <span>외곽선</span>
+                  <input id="styleStrokeColorInput" type="color" value="#000000" class="w-7 h-6 rounded cursor-pointer border-0 bg-transparent" />
+                </label>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] text-slate-500 shrink-0">외곽선 두께</span>
+              <input id="styleStrokeWidthSlider" type="range" min="0" max="10" step="0.5" value="3.5" class="flex-1 cursor-pointer" />
+              <span id="styleStrokeWidthLabel" class="text-xs font-mono font-semibold text-slate-600 dark:text-slate-300 w-7 text-right">3.5</span>
+            </div>
+          </div>
+
+          <!-- 반투명 배경 박스 켜기/끄기 & 투명도 -->
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="styleBgBoxToggle" type="checkbox" checked class="w-4 h-4 rounded text-blue-600" />
+                <span class="text-xs font-bold text-slate-700 dark:text-slate-200">반투명 배경 박스 사용</span>
+              </label>
+              <span id="styleBgOpacityLabel" class="text-xs font-mono font-bold text-blue-600 dark:text-blue-400">60%</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] text-slate-500 shrink-0">불투명도</span>
+              <input id="styleBgOpacitySlider" type="range" min="15" max="95" step="5" value="60" class="flex-1 cursor-pointer" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 4: 자막 입힌 동영상 내보내기 (Canvas + MediaRecorder + Web Audio) -->
     <section class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 space-y-4">
-      <div class="flex items-center gap-2">
-        <span class="px-2 py-0.5 text-xs font-bold rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300">STEP 5</span>
-        <h2 class="text-base font-bold text-slate-900 dark:text-white">SRT 저장 · 아이폰/안드로이드 내보내기</h2>
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 text-xs font-bold rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300">STEP 4</span>
+          <h2 class="text-base font-bold text-slate-900 dark:text-white">자막 입힌 동영상 내보내기</h2>
+        </div>
+        <span id="detectedCodecBadge" class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-[11px] font-mono font-semibold text-slate-600 dark:text-slate-300">
+          출력 포맷 감지 중...
+        </span>
       </div>
 
-      <!-- 파일명 지정 -->
-      <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-        <label for="exportFilenameInput" class="text-xs font-bold text-slate-700 dark:text-slate-200 shrink-0">저장할 파일명</label>
-        <div class="flex items-center flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2">
-          <input id="exportFilenameInput" type="text" value="subtitles" class="w-full bg-transparent text-sm font-mono focus:outline-none" />
-          <span class="text-sm font-mono font-bold text-slate-500 select-none">.srt</span>
+      <!-- 내보내기 중 주의 배너 -->
+      <div id="exportWarningBanner" class="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 p-3 text-xs text-amber-900 dark:text-amber-200 leading-relaxed flex items-start gap-2.5">
+        <span class="text-base leading-none mt-0.5">⚠️</span>
+        <div>
+          <strong>실시간 렌더링 안내:</strong> 영상을 처음부터 끝까지 재생하며 자막과 소리를 실시간 합성·녹화합니다. <strong>내보내는 동안 화면을 끄거나 다른 앱(카톡·홈 화면 등)으로 전환하지 마세요.</strong> (지원 기기에서는 화면 꺼짐 방지가 자동 활성화됩니다.)
         </div>
       </div>
 
-      <!-- 다운로드 & 파일 공유(iOS Safari용) & 복사 버튼 -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        <button id="downloadSrtBtn" type="button" class="py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4" />
+      <!-- 내보내기 시작 & 취소 버튼 -->
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <button id="startVideoExportBtn" type="button" class="flex-1 py-3.5 px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white font-bold text-sm sm:text-base shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
           </svg>
-          <span>.srt 파일 다운로드</span>
+          <span>자막 입힌 동영상 내보내기</span>
         </button>
 
-        <button id="shareSrtBtn" type="button" class="py-3.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-          </svg>
-          <span>파일 앱 공유/저장 (iPhone)</span>
-        </button>
-
-        <button id="copySrtBtn" type="button" class="py-3.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white font-bold text-sm flex items-center justify-center gap-2 transition">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-            <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-            <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
-          </svg>
-          <span>SRT 원문 전체 복사</span>
+        <button id="cancelVideoExportBtn" type="button" class="hidden py-3.5 px-5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shrink-0 transition">
+          내보내기 취소
         </button>
       </div>
 
-      <!-- SRT 원문 미리보기 아코디언 -->
-      <details class="group rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 overflow-hidden">
-        <summary class="cursor-pointer px-4 py-3 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center justify-between select-none">
-          <span>표준 SRT 원문 미리보기 (UTF-8)</span>
-          <span class="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
-        </summary>
-        <div class="px-4 pb-4">
-          <textarea id="srtPreviewTextarea" readonly rows="10" class="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-xs font-mono text-slate-700 dark:text-slate-300 focus:outline-none"></textarea>
+      <!-- 내보내기 진행률 프로그레스 바 -->
+      <div id="exportProgressPanel" class="hidden p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5">
+        <div class="flex items-center justify-between text-xs font-bold">
+          <span id="exportStatusLabel" class="text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+            자막 합성 녹화 진행 중...
+          </span>
+          <span id="exportPercentLabel" class="font-mono text-sm text-slate-800 dark:text-slate-100">0%</span>
         </div>
-      </details>
+        <div class="w-full h-3 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+          <div id="exportProgressBar" class="h-full bg-indigo-600 rounded-full transition-all duration-150" style="width: 0%;"></div>
+        </div>
+        <div class="flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-slate-400">
+          <span id="exportElapsedLabel">경과: 00:00</span>
+          <span id="exportRemainingLabel">남은 시간: 계산 중...</span>
+        </div>
+      </div>
 
-      <!-- 모바일 활용 팁 (홈 화면 추가 & VN 연동) -->
+      <!-- 녹화 완료 결과 영상 미리보기 & 저장 카드 -->
+      <div id="exportResultPanel" class="hidden p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-1">
+          <span class="text-xs sm:text-sm font-bold text-emerald-800 dark:text-emerald-300">✅ 자막 입힌 완성 동영상이 준비되었습니다!</span>
+          <span id="exportResultMeta" class="text-[11px] font-mono text-emerald-700 dark:text-emerald-400"></span>
+        </div>
+
+        <video id="exportedResultVideo" playsinline controls class="w-full max-h-[300px] rounded-xl bg-black border border-emerald-300 dark:border-emerald-800"></video>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button id="downloadExportedVideoBtn" type="button" class="py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4" />
+            </svg>
+            <span>완성 동영상 저장하기</span>
+          </button>
+
+          <button id="shareExportedVideoBtn" type="button" class="py-3.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+            </svg>
+            <span>공유 시트로 열기 / 사진·파일 저장</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 모바일 브라우저 제약 안내 및 VN 병행 팁 -->
       <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 p-3.5 text-xs text-slate-600 dark:text-slate-400 space-y-1.5 leading-relaxed">
-        <p class="font-bold text-slate-800 dark:text-slate-200">홈 화면에 앱처럼 추가 & 영상 합치기 팁</p>
+        <p class="font-bold text-slate-800 dark:text-slate-200">💡 모바일 브라우저 내보내기 참고 및 고화질 팁</p>
         <ul class="list-disc pl-4 space-y-1">
-          <li><strong>iPhone (Safari):</strong> 하단 <strong>공유(네모+위 화살표) → 홈 화면에 추가</strong>를 누르면 바탕화면에서 앱처럼 바로 열립니다.</li>
-          <li><strong>Android (Chrome):</strong> 우측 상단 <strong>메뉴(⋮) → 홈 화면에 추가(또는 앱 설치)</strong>로 설치할 수 있습니다.</li>
-          <li><strong>영상에 자막 합치기:</strong> 저장한 <code>.srt</code> 파일을 무료 편집 앱 <strong>VN</strong>의 자막(T+) → SRT 가져오기에서 불러오면 편집 없이 바로 영상에 입혀집니다.</li>
+          <li>브라우저 실시간 녹화 특성상 2분 영상은 2분 동안 재생하며 렌더링되며, iPhone(Safari)은 주로 <code>.mp4</code>, Android(Chrome)는 <code>.mp4</code> 또는 <code>.webm</code>으로 저장됩니다.</li>
+          <li><strong>원본 4K/60fps 무손실 화질 유지</strong>나 <strong>대기 시간 없는 초고속 인코딩</strong>이 필요할 때는 위 STEP 2에서 <strong>[.srt 파일 다운로드]</strong>만 받은 뒤 무료 편집 앱 <strong>VN</strong>(자막 T+ → SRT 가져오기)에서 합치시는 것을 권장합니다.</li>
+          <li><strong>홈 화면에 앱처럼 추가:</strong> iPhone Safari(공유 → 홈 화면에 추가) / Android Chrome(메뉴 ⋮ → 홈 화면에 추가)을 누르면 전체 화면 앱처럼 편리하게 쓸 수 있습니다.</li>
         </ul>
       </div>
     </section>
@@ -398,14 +554,45 @@
       'use strict';
 
       // --- 상태 관리 ---
-      const state = {
-        segments: [],      // [{ id, start, end, text }] (start, end 단위: 초 float)
-        maxLinesPerSeg: 2, // 1 또는 2
-        mediaUrl: null,
-        mediaLoaded: false
+      const DEFAULT_STYLE = {
+        fontSizePct: 4.8,     // 영상 세로(또는 짧은 변 기준) 대비 %
+        bottomMarginPct: 8,   // 하단 여백 %
+        textColor: '#ffffff',
+        strokeColor: '#000000',
+        strokeWidth: 3.5,
+        bgBoxEnabled: true,
+        bgOpacity: 0.60
       };
 
-      // --- 샘플 클로바노트 대본 ---
+      const state = {
+        segments: [],
+        maxLinesPerSeg: 2,
+        mediaUrl: null,
+        mediaLoaded: false,
+        isAudioOnly: false,
+        style: { ...DEFAULT_STYLE },
+
+        // 코덱 및 내보내기 상태
+        supportedMimeType: '',
+        outputExt: 'mp4',
+        isExporting: false,
+        exportCancelled: false,
+        mediaRecorder: null,
+        recordedChunks: [],
+        exportedBlob: null,
+        exportedUrl: null,
+        wakeLock: null,
+
+        // Web Audio 재연결 방지용 싱글톤 참조
+        audioCtx: null,
+        mediaElementSource: null,
+        audioDestNode: null,
+
+        // Canvas 렌더링 루프 참조
+        rafId: null
+      };
+
+      // --- 샘플 클로바노트 피부 상담 2분 대본 ---
       const SAMPLE_CLOVA_TEXT = `참석자 1 00:02
 히알루론산. 아, 앰플이에요? 네. 어, 너무 잘하셨어요. 그런데 아까 말씀드렸던 것처럼 나이가 35세가 넘어갔기 때문에 영양을 주는 라인으로 해서 이제부터 쓰셔야 되는 건 미백 탄력 이중 기능성 에센스를 쓰시면 가장 맞는, 집에서 쓰기 편안한 제형과 기능이다.
 그래서 요렇게 선택해 드리고 보습 장벽 보호로는 에멀전을 쓰시는 건데 에멀전은 쓰지 마세요. 지금 피부가 많이 푸석화된 상태이기 때문에 많이 발라봐야 흡수력이 떨어진다.
@@ -423,23 +610,27 @@
 참석자 1 01:20
 탄력. 아, 탄력을 쓰시기에는 너무 건조하고 푸석하다. 그래서 항상 크림을 쓰실 때 좀 꾸덕하게 피부 겉에 겉돈다라는 느낌이 드셨을 거예요. 특히 턱 라인은. 그래서 탄력을 원하고 계시지만 피부 순서가 있기 때문에 저는 항산화 라인의 비타민 C 크림을 아침저녁 쓰셔서 노화를 막아주는 거부터 먼저 쓰셨으면 좋겠고, 선크림은 예, 요렇게 마지막으로 사용하시는 것까지 추천해 드려요. 예. 여기까지.`;
 
+      // --- 흔한 음성인식 오타 교정 사전 ---
+      const TYPO_DICTIONARY = [
+        ['보식 장벽', '보습 장벽'],
+        ['보식', '보습'],
+        ['재형과', '제형과'],
+        ['재형', '제형'],
+        ['영향을 주는 라인', '영양을 주는 라인'],
+        ['영향을 너무 많이', '영양을 너무 많이'],
+        ['2000 탄력', '미백 탄력'],
+        ['썬크림', '선크림'],
+        ['히알루론 산', '히알루론산'],
+        ['비립종이 생겨요', '비립종이 생겨요']
+      ];
+
       // --- DOM 요소 참조 ---
       const toastContainer = document.getElementById('toastContainer');
-      const mediaFileInput = document.getElementById('mediaFileInput');
-      const clearMediaBtn = document.getElementById('clearMediaBtn');
-      const mediaStatusBadge = document.getElementById('mediaStatusBadge');
-      const playerWrapper = document.getElementById('playerWrapper');
-      const mediaPlayer = document.getElementById('mediaPlayer');
-      const audioBackdrop = document.getElementById('audioBackdrop');
-      const audioFileNameLabel = document.getElementById('audioFileNameLabel');
-      const liveSubtitleOverlay = document.getElementById('liveSubtitleOverlay');
-      const currentTimeReadout = document.getElementById('currentTimeReadout');
-      const seekBackBtn = document.getElementById('seekBackBtn');
-      const playPauseBtn = document.getElementById('playPauseBtn');
-      const seekForwardBtn = document.getElementById('seekForwardBtn');
 
+      // STEP 1 DOM
       const loadSampleBtn = document.getElementById('loadSampleBtn');
       const textFileInput = document.getElementById('textFileInput');
+      const resetAllBtn = document.getElementById('resetAllBtn');
       const rawTranscriptInput = document.getElementById('rawTranscriptInput');
       const charCountLabel = document.getElementById('charCountLabel');
       const clearTextBtn = document.getElementById('clearTextBtn');
@@ -450,26 +641,75 @@
       const replaceWordInput = document.getElementById('replaceWordInput');
       const applyReplaceBtn = document.getElementById('applyReplaceBtn');
 
+      const maxCharsSlider = document.getElementById('maxCharsSlider');
+      const maxCharsNumber = document.getElementById('maxCharsNumber');
+      const linesOptionBtns = document.querySelectorAll('.lines-option-btn');
       const durationMinInput = document.getElementById('durationMinInput');
       const durationSecInput = document.getElementById('durationSecInput');
       const startMarginInput = document.getElementById('startMarginInput');
-      const maxCharsSlider = document.getElementById('maxCharsSlider');
-      const maxCharsValue = document.getElementById('maxCharsValue');
-      const linesOptionBtns = document.querySelectorAll('.lines-option-btn');
       const generateSubtitlesBtn = document.getElementById('generateSubtitlesBtn');
 
+      // STEP 2 DOM
       const segmentSummaryBadge = document.getElementById('segmentSummaryBadge');
       const shiftAllBtns = document.querySelectorAll('.shift-all-btn');
       const segmentsListContainer = document.getElementById('segmentsListContainer');
       const addLastSegmentBtn = document.getElementById('addLastSegmentBtn');
-
       const exportFilenameInput = document.getElementById('exportFilenameInput');
       const downloadSrtBtn = document.getElementById('downloadSrtBtn');
       const shareSrtBtn = document.getElementById('shareSrtBtn');
       const copySrtBtn = document.getElementById('copySrtBtn');
       const srtPreviewTextarea = document.getElementById('srtPreviewTextarea');
 
-      // --- 유틸: 토스트 메시지 표시 (alert/confirm 미사용) ---
+      // STEP 3 DOM (Video & Canvas Preview & Style)
+      const videoStudioSection = document.getElementById('videoStudioSection');
+      const mediaFileInput = document.getElementById('mediaFileInput');
+      const clearMediaBtn = document.getElementById('clearMediaBtn');
+      const mediaStatusBadge = document.getElementById('mediaStatusBadge');
+      const sourceVideo = document.getElementById('sourceVideo');
+      const previewCanvas = document.getElementById('previewCanvas');
+      const canvasCtx = previewCanvas.getContext('2d');
+      const emptyCanvasPrompt = document.getElementById('emptyCanvasPrompt');
+
+      const videoSeekSlider = document.getElementById('videoSeekSlider');
+      const playPauseBtn = document.getElementById('playPauseBtn');
+      const seekBackBtn = document.getElementById('seekBackBtn');
+      const seekForwardBtn = document.getElementById('seekForwardBtn');
+      const muteToggleBtn = document.getElementById('muteToggleBtn');
+      const currentTimeReadout = document.getElementById('currentTimeReadout');
+      const totalTimeReadout = document.getElementById('totalTimeReadout');
+
+      const resetStyleBtn = document.getElementById('resetStyleBtn');
+      const fsizePresetBtns = document.querySelectorAll('.fsize-preset-btn');
+      const styleFontSizeSlider = document.getElementById('styleFontSizeSlider');
+      const styleFontSizeLabel = document.getElementById('styleFontSizeLabel');
+      const styleBottomMarginSlider = document.getElementById('styleBottomMarginSlider');
+      const styleBottomMarginLabel = document.getElementById('styleBottomMarginLabel');
+      const styleTextColorInput = document.getElementById('styleTextColorInput');
+      const styleStrokeColorInput = document.getElementById('styleStrokeColorInput');
+      const styleStrokeWidthSlider = document.getElementById('styleStrokeWidthSlider');
+      const styleStrokeWidthLabel = document.getElementById('styleStrokeWidthLabel');
+      const styleBgBoxToggle = document.getElementById('styleBgBoxToggle');
+      const styleBgOpacitySlider = document.getElementById('styleBgOpacitySlider');
+      const styleBgOpacityLabel = document.getElementById('styleBgOpacityLabel');
+
+      // STEP 4 DOM (Video Export)
+      const detectedCodecBadge = document.getElementById('detectedCodecBadge');
+      const startVideoExportBtn = document.getElementById('startVideoExportBtn');
+      const cancelVideoExportBtn = document.getElementById('cancelVideoExportBtn');
+      const exportProgressPanel = document.getElementById('exportProgressPanel');
+      const exportStatusLabel = document.getElementById('exportStatusLabel');
+      const exportPercentLabel = document.getElementById('exportPercentLabel');
+      const exportProgressBar = document.getElementById('exportProgressBar');
+      const exportElapsedLabel = document.getElementById('exportElapsedLabel');
+      const exportRemainingLabel = document.getElementById('exportRemainingLabel');
+
+      const exportResultPanel = document.getElementById('exportResultPanel');
+      const exportResultMeta = document.getElementById('exportResultMeta');
+      const exportedResultVideo = document.getElementById('exportedResultVideo');
+      const downloadExportedVideoBtn = document.getElementById('downloadExportedVideoBtn');
+      const shareExportedVideoBtn = document.getElementById('shareExportedVideoBtn');
+
+      // --- 유틸: 토스트 알림 (alert/confirm 절대 미사용) ---
       function showToast(message, type = 'info') {
         const colors = {
           info: 'bg-slate-900 text-white border-slate-700',
@@ -489,10 +729,10 @@
         setTimeout(() => {
           el.classList.add('opacity-0', '-translate-y-2');
           setTimeout(() => el.remove(), 300);
-        }, 2600);
+        }, 2800);
       }
 
-      // --- 유틸: 초(float) <-> SRT 시간 문자열 (HH:MM:SS,mmm) 변환 ---
+      // --- 유틸: 시간 포맷 변환 ---
       function secondsToSrtTime(sec) {
         const clamped = Math.max(0, Number.isFinite(sec) ? sec : 0);
         const totalMs = Math.round(clamped * 1000);
@@ -500,7 +740,6 @@
         const minutes = Math.floor((totalMs % 3600000) / 60000);
         const seconds = Math.floor((totalMs % 60000) / 1000);
         const ms = totalMs % 1000;
-
         return (
           String(hours).padStart(2, '0') + ':' +
           String(minutes).padStart(2, '0') + ':' +
@@ -509,12 +748,25 @@
         );
       }
 
+      function formatShortTime(sec) {
+        const s = Math.max(0, Number.isFinite(sec) ? sec : 0);
+        const mins = Math.floor(s / 60);
+        const rem = (s % 60).toFixed(1).padStart(4, '0');
+        return `${String(mins).padStart(2, '0')}:${rem}`;
+      }
+
+      function formatMmSs(sec) {
+        const s = Math.max(0, Math.round(Number.isFinite(sec) ? sec : 0));
+        const mins = Math.floor(s / 60);
+        const rem = s % 60;
+        return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+      }
+
       function srtTimeToSeconds(str) {
         if (!str) return null;
         const cleaned = str.trim().replace('.', ',');
         const match = cleaned.match(/^(\d{1,2}):(\d{2}):(\d{2})(?:,(\d{1,3}))?$/);
         if (!match) {
-          // MM:SS.mmm 같은 축약형도 허용
           const shortMatch = cleaned.match(/^(\d{1,2}):(\d{2})(?:,(\d{1,3}))?$/);
           if (!shortMatch) return null;
           const m = parseInt(shortMatch[1], 10);
@@ -529,18 +781,68 @@
         return h * 3600 + m * 60 + s + ms / 1000;
       }
 
-      // --- 유틸: 고유 ID ---
+      function roundMs(sec) {
+        return Math.round(sec * 1000) / 1000;
+      }
+
       function uid() {
         return 'seg_' + Math.random().toString(36).slice(2, 10);
       }
 
-      // --- 글자 수 업데이트 ---
-      function updateCharCount() {
-        const len = rawTranscriptInput.value.length;
-        charCountLabel.textContent = `글자 수: ${len.toLocaleString()}자`;
+      function hexToRgba(hex, alpha) {
+        const clean = (hex || '#000000').replace('#', '');
+        const bigint = parseInt(clean.length === 3
+          ? clean.split('').map(c => c + c).join('')
+          : clean, 16) || 0;
+        const r = (bigint >> 16) & 255;
+        const g = (bigint >> 8) & 255;
+        const b = bigint & 255;
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
       }
 
-      // --- 기존 SRT 포맷 여부 감지 및 파싱 ---
+      // --- 브라우저 MediaRecorder 지원 코덱 자동 감지 ---
+      function detectSupportedMimeType() {
+        if (typeof MediaRecorder === 'undefined') {
+          state.supportedMimeType = '';
+          state.outputExt = '';
+          detectedCodecBadge.textContent = '이 브라우저는 영상 녹화를 지원하지 않음';
+          startVideoExportBtn.disabled = true;
+          return;
+        }
+
+        // iPhone Safari 우선 (video/mp4) -> VP9 -> 기본 WebM 순
+        const candidates = [
+          { mime: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', ext: 'mp4' },
+          { mime: 'video/mp4', ext: 'mp4' },
+          { mime: 'video/webm;codecs=vp9,opus', ext: 'webm' },
+          { mime: 'video/webm;codecs=vp8,opus', ext: 'webm' },
+          { mime: 'video/webm', ext: 'webm' }
+        ];
+
+        for (const item of candidates) {
+          try {
+            if (!MediaRecorder.isTypeSupported || MediaRecorder.isTypeSupported(item.mime)) {
+              state.supportedMimeType = item.mime;
+              state.outputExt = item.ext;
+              detectedCodecBadge.textContent = `출력 포맷: .${item.ext.toUpperCase()} (${item.mime.split(';')[0]})`;
+              return;
+            }
+          } catch (e) {
+            // 다음 후보 확인
+          }
+        }
+
+        state.supportedMimeType = '';
+        state.outputExt = 'webm';
+        detectedCodecBadge.textContent = '출력 포맷: 브라우저 기본 비디오(.webm/.mp4)';
+      }
+
+      // --- 글자 수 업데이트 ---
+      function updateCharCount() {
+        charCountLabel.textContent = `글자 수: ${rawTranscriptInput.value.length.toLocaleString()}자`;
+      }
+
+      // --- 기존 SRT 포맷 감지 및 파싱 ---
       function tryParseExistingSrt(text) {
         if (!text || !text.includes('-->')) return null;
         const blocks = text.replace(/\r\n/g, '\n').trim().split(/\n\s*\n/);
@@ -550,7 +852,7 @@
           const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
           if (lines.length < 2) continue;
 
-          let timeLineIdx = lines.findIndex(l => l.includes('-->'));
+          const timeLineIdx = lines.findIndex(l => l.includes('-->'));
           if (timeLineIdx === -1) continue;
 
           const parts = lines[timeLineIdx].split('-->');
@@ -565,7 +867,7 @@
             parsed.push({
               id: uid(),
               start: startSec,
-              end: Math.max(startSec + 0.3, endSec),
+              end: Math.max(startSec + 0.25, endSec),
               text: subtitleText
             });
           }
@@ -573,7 +875,7 @@
         return parsed.length > 0 ? parsed : null;
       }
 
-      // --- 클로바노트 포맷 정리 (화자/시간표시, 추임새 제거) ---
+      // --- 클로바노트 포맷 정리 ---
       function cleanTranscriptText(rawText) {
         let lines = rawText.replace(/\r\n/g, '\n').split('\n');
 
@@ -581,47 +883,37 @@
           lines = lines
             .filter(line => {
               const trimmed = line.trim();
-              // 예: "참석자 1 00:02", "화자 1 00:12:04", "박원장 01:23", "00:15" 단독 줄 제거
               if (/^(참석자|화자|발화자|Speaker)\s*\d*\s+\d{1,2}:\d{2}(:\d{2})?$/i.test(trimmed)) return false;
               if (/^[가-힣a-zA-Z0-9_]{1,12}\s+\d{1,2}:\d{2}(:\d{2})?$/.test(trimmed)) return false;
               if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(trimmed)) return false;
               return true;
             })
-            .map(line => {
-              // 줄 앞에 붙은 "참석자 1 00:02 " 인라인 패턴도 제거
-              return line.replace(/^(?:참석자|화자|발화자|Speaker)\s*\d*\s+\d{1,2}:\d{2}(?::\d{2})?\s+/i, '');
-            });
+            .map(line => line.replace(/^(?:참석자|화자|발화자|Speaker)\s*\d*\s+\d{1,2}:\d{2}(?::\d{2})?\s+/i, ''));
         }
 
         let joined = lines.join('\n').trim();
 
         if (removeFillerToggle.checked) {
-          // 대표 추임새 패턴 정리 (음..., 어..., 그... 등 단독 어절)
           joined = joined
             .replace(/(^|[\s.?!,])(?:음+|어+|그+|아이고)\.{2,}\s*/g, '$1')
             .replace(/(^|[\s.?!,])(?:음|어)\s+(?=[가-힣])/g, '$1');
         }
 
-        // 다중 공백 정리
-        joined = joined
+        return joined
           .split('\n')
           .map(l => l.replace(/\s+/g, ' ').trim())
           .filter(Boolean)
           .join('\n');
-
-        return joined;
       }
 
-      // --- 한국어 자연 호흡 기반 문장 및 줄 분할 ---
+      // --- 한국어 어절·문장부호 기준 자막 분할 ---
       function splitTextIntoSubtitleChunks(cleanedText, maxCharsPerLine, maxLines) {
         if (!cleanedText) return [];
 
-        // 1단계: 줄바꿈 및 문장 종결 부호(. ? ! …) 기준으로 1차 문장 분리
         const rawParagraphs = cleanedText.split('\n');
         const sentences = [];
 
         for (const para of rawParagraphs) {
-          // 마침표/물음표/느낌표 뒤에 공백이 오는 경우 분리 (소수점 1.5 등은 보존)
           const tokens = para.split(/(?<=[.?!…])\s+/);
           for (const t of tokens) {
             const trimmed = t.trim();
@@ -630,16 +922,13 @@
         }
 
         const maxTotalChars = maxCharsPerLine * maxLines;
-        const singleLines = [];
 
-        // 어절(단어) 배열을 maxCharsPerLine 길이 이하의 단일 줄들로 묶는 헬퍼
         function wrapWordsToLines(textStr) {
           const words = textStr.split(/\s+/).filter(Boolean);
           const resultLines = [];
           let current = '';
 
           for (const word of words) {
-            // 한 어절 자체가 한 줄 최대 글자수를 훨씬 초과하면 강제 분할
             if (word.length > maxCharsPerLine + 4) {
               if (current) {
                 resultLines.push(current);
@@ -650,7 +939,6 @@
               }
               continue;
             }
-
             if (!current) {
               current = word;
             } else if ((current + ' ' + word).length <= maxCharsPerLine) {
@@ -664,18 +952,15 @@
           return resultLines;
         }
 
-        // 2단계: 각 문장을 자막 덩어리(1줄 또는 최대 2줄)로 분할
         const finalChunks = [];
 
         for (const sentence of sentences) {
-          // 한 자막 안에 다 들어가는 짧은 문장이면 줄바꿈만 예쁘게 처리
           if (sentence.length <= maxCharsPerLine) {
             finalChunks.push(sentence);
             continue;
           }
 
           if (maxLines === 2 && sentence.length <= maxTotalChars) {
-            // 두 줄로 균형 있게 나누기 (어절 경계 기준 중앙 분할)
             const words = sentence.split(/\s+/);
             if (words.length >= 2) {
               let bestSplit = 1;
@@ -700,52 +985,41 @@
             }
           }
 
-          // 문장이 긴 경우: 쉼표(,)나 한국어 연결어미 뒤에서 우선 절 분리 시도
           const clauses = sentence.split(/(?<=,)\s+|(?<=(?:는데|지만|거든요|잖아요|때문에|해서|드리고|되는데|계시지만))\s+/);
           const tempLines = [];
           for (const cl of clauses) {
             if (!cl || !cl.trim()) continue;
-            const wrapped = wrapWordsToLines(cl.trim());
-            tempLines.push(...wrapped);
+            tempLines.push(...wrapWordsToLines(cl.trim()));
           }
 
-          // tempLines를 maxLines(1 또는 2줄) 단위로 묶어 청크 생성
           for (let i = 0; i < tempLines.length; i += maxLines) {
-            const slice = tempLines.slice(i, i + maxLines);
-            finalChunks.push(slice.join('\n'));
+            finalChunks.push(tempLines.slice(i, i + maxLines).join('\n'));
           }
         }
 
         return finalChunks;
       }
 
-      // --- 글자 수 및 문장 부호 호흡 비례 타임스탬프 자동 배분 ---
+      // --- 글자 수 및 구두점 휴지 비례 타임스탬프 자동 배분 ---
       function allocateTimestamps(chunks, totalDurationSec, startMarginSec) {
         if (!chunks.length) return [];
 
         const safeStart = Math.max(0, startMarginSec);
-        // 마지막 여유 0.4초 확보 (단, 전체 길이가 아주 짧으면 비례 축소)
         const endLimit = Math.max(safeStart + chunks.length * 0.6, totalDurationSec - 0.3);
         const availableTime = Math.max(1.0, endLimit - safeStart);
 
-        // 각 청크의 발화 가중치와 문장 끝 호흡(pause) 계산
         const meta = chunks.map(text => {
           const pureChars = text.replace(/\s+/g, '').length;
           const endsWithPeriod = /[.?!…]$/.test(text.trim());
           const endsWithComma = /[,，]$/.test(text.trim());
-
-          // 너무 짧은 추임새("네.", "탄력.")도 최소 발화 길이를 갖도록 기본값 부여
           const speakWeight = Math.max(2.5, pureChars);
-          const pauseSec = endsWithPeriod ? 0.24 : (endsWithComma ? 0.14 : 0.10);
-
+          const pauseSec = endsWithPeriod ? 0.25 : (endsWithComma ? 0.14 : 0.09);
           return { text, speakWeight, pauseSec };
         });
 
         const totalPause = meta.reduce((acc, m) => acc + m.pauseSec, 0);
-        // 전체 호흡 합이 가용 시간의 25%를 넘지 않도록 스케일 조정
         const pauseScale = totalPause > availableTime * 0.25 ? (availableTime * 0.25) / totalPause : 1;
-        const effectiveTotalPause = totalPause * pauseScale;
-        const speakingBudget = Math.max(0.5, availableTime - effectiveTotalPause);
+        const speakingBudget = Math.max(0.5, availableTime - totalPause * pauseScale);
         const totalWeight = meta.reduce((acc, m) => acc + m.speakWeight, 0);
 
         let cursor = safeStart;
@@ -754,7 +1028,7 @@
         for (let i = 0; i < meta.length; i++) {
           const item = meta[i];
           const dur = (item.speakWeight / totalWeight) * speakingBudget;
-          const gap = (i < meta.length - 1) ? item.pauseSec * pauseScale : 0;
+          const gap = i < meta.length - 1 ? item.pauseSec * pauseScale : 0;
 
           const segStart = roundMs(cursor);
           const segEnd = roundMs(cursor + dur);
@@ -772,11 +1046,7 @@
         return result;
       }
 
-      function roundMs(sec) {
-        return Math.round(sec * 1000) / 1000;
-      }
-
-      // --- SRT 문자열 빌드 ---
+      // --- SRT 원문 빌드 & 미리보기 갱신 ---
       function buildSrtContent() {
         if (!state.segments.length) return '';
         return state.segments
@@ -788,23 +1058,21 @@
           .join('\n\n') + '\n';
       }
 
-      // --- 미리보기 및 요약 UI 갱신 ---
       function refreshSrtOutputPreview() {
-        const srt = buildSrtContent();
-        srtPreviewTextarea.value = srt;
+        srtPreviewTextarea.value = buildSrtContent();
         const lastEnd = state.segments.length
           ? secondsToSrtTime(state.segments[state.segments.length - 1].end)
           : '00:00:00,000';
         segmentSummaryBadge.textContent = `총 ${state.segments.length}개 구간 · 종료 ${lastEnd.split(',')[0]}`;
-        updateLiveOverlay();
+        drawCanvasFrame();
       }
 
-      // --- 구간 카드 리스트 렌더링 ---
+      // --- 구간별 자막 리스트 렌더링 ---
       function renderSegmentsList() {
         if (!state.segments.length) {
           segmentsListContainer.innerHTML = `
             <div class="text-center py-10 px-4 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 text-sm">
-              위에서 대본을 입력하거나 <strong>[샘플 대본 넣기]</strong> 후 <strong>[자막 자동 생성]</strong>을 눌러주세요.
+              STEP 1에서 대본을 입력하거나 <strong>[샘플 대본 넣기]</strong>를 눌러 자막을 생성해 주세요.
             </div>`;
           refreshSrtOutputPreview();
           return;
@@ -814,8 +1082,9 @@
 
         state.segments.forEach((seg, index) => {
           const card = document.createElement('div');
-          card.className = 'rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3.5 space-y-2.5 transition';
+          card.className = 'segment-card rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 hover:border-blue-300 dark:hover:border-blue-800 p-3.5 space-y-2.5 transition cursor-pointer';
           card.dataset.id = seg.id;
+          card.dataset.index = index;
 
           const lineLengths = seg.text.split('\n').map(l => `${l.length}자`).join(' / ');
 
@@ -826,35 +1095,30 @@
                   #${index + 1}
                 </span>
                 <button type="button" data-action="seek" data-index="${index}" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
-                  ▶ 이 구간 재생
+                  ▶ 이 구간으로 영상 이동
                 </button>
               </div>
               <span class="text-[11px] font-medium text-slate-400 segment-char-info">줄 길이: ${lineLengths}</span>
             </div>
 
-            <!-- 시작/종료 타임스탬프 및 현재 재생 위치 찍기 -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div class="flex items-center gap-1.5">
-                <span class="text-[11px] font-bold text-slate-500 w-8 shrink-0">시작</span>
+                <span class="text-[11px] font-bold text-slate-500 w-7 shrink-0">시작</span>
                 <input type="text" data-role="start-input" data-index="${index}" value="${secondsToSrtTime(seg.start)}" class="flex-1 min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-mono text-center focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                <button type="button" data-action="stamp-start" data-index="${index}" title="현재 미디어 재생 시각으로 시작 맞춤" class="px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 text-[11px] font-semibold shrink-0">
-                  현재 위치로
-                </button>
+                <button type="button" data-action="nudge-start" data-delta="-0.2" data-index="${index}" class="px-1.5 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-[11px] font-mono">-0.2</button>
+                <button type="button" data-action="nudge-start" data-delta="0.2" data-index="${index}" class="px-1.5 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-[11px] font-mono">+0.2</button>
               </div>
 
               <div class="flex items-center gap-1.5">
-                <span class="text-[11px] font-bold text-slate-500 w-8 shrink-0">종료</span>
+                <span class="text-[11px] font-bold text-slate-500 w-7 shrink-0">종료</span>
                 <input type="text" data-role="end-input" data-index="${index}" value="${secondsToSrtTime(seg.end)}" class="flex-1 min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-mono text-center focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                <button type="button" data-action="stamp-end" data-index="${index}" title="현재 미디어 재생 시각으로 종료 맞춤" class="px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 text-[11px] font-semibold shrink-0">
-                  현재 위치로
-                </button>
+                <button type="button" data-action="nudge-end" data-delta="-0.2" data-index="${index}" class="px-1.5 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-[11px] font-mono">-0.2</button>
+                <button type="button" data-action="nudge-end" data-delta="0.2" data-index="${index}" class="px-1.5 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-[11px] font-mono">+0.2</button>
               </div>
             </div>
 
-            <!-- 자막 텍스트 편집창 -->
             <textarea rows="2" data-role="text-input" data-index="${index}" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-2.5 text-sm leading-snug focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
 
-            <!-- 구간 조작 버튼 바 (나누기 / 아래 합치기 / 추가 / 삭제) -->
             <div class="flex items-center justify-between gap-1.5 flex-wrap pt-0.5">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <button type="button" data-action="split" data-index="${index}" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 text-xs font-semibold text-slate-700 dark:text-slate-200">
@@ -862,10 +1126,10 @@
                 </button>
                 ${index < state.segments.length - 1 ? `
                 <button type="button" data-action="merge-next" data-index="${index}" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 text-xs font-semibold text-slate-700 dark:text-slate-200">
-                  아래 구간과 합치기
+                  아래 합치기
                 </button>` : ''}
                 <button type="button" data-action="insert-after" data-index="${index}" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 text-xs font-semibold text-slate-700 dark:text-slate-200">
-                  + 아래 추가
+                  + 구간 추가
                 </button>
               </div>
               <button type="button" data-action="delete" data-index="${index}" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-xs font-semibold text-rose-600 dark:text-rose-300">
@@ -874,8 +1138,7 @@
             </div>
           `;
 
-          const textarea = card.querySelector('[data-role="text-input"]');
-          textarea.value = seg.text;
+          card.querySelector('[data-role="text-input"]').value = seg.text;
           fragment.appendChild(card);
         });
 
@@ -884,38 +1147,207 @@
         refreshSrtOutputPreview();
       }
 
-      // --- 전체 길이(초) 읽기 ---
+      // --- Canvas 자막 합성 렌더링 엔진 ---
+      function ensureCanvasResolution() {
+        if (state.mediaLoaded && !state.isAudioOnly && sourceVideo.videoWidth > 0 && sourceVideo.videoHeight > 0) {
+          if (previewCanvas.width !== sourceVideo.videoWidth || previewCanvas.height !== sourceVideo.videoHeight) {
+            previewCanvas.width = sourceVideo.videoWidth;
+            previewCanvas.height = sourceVideo.videoHeight;
+          }
+        } else {
+          // 기본 16:9 프리뷰 캔버스 해상도 (샘플 스타일 미리보기용)
+          if (previewCanvas.width !== 1280 || previewCanvas.height !== 720) {
+            previewCanvas.width = 1280;
+            previewCanvas.height = 720;
+          }
+        }
+      }
+
+      function drawSubtitleOnCanvas(ctx, cw, ch, subtitleText) {
+        if (!subtitleText || !subtitleText.trim()) return;
+
+        const lines = subtitleText.trim().split('\n').map(l => l.trim()).filter(Boolean);
+        if (!lines.length) return;
+
+        const st = state.style;
+        // 세로 영상(9:16)과 가로 영상(16:9) 모두 자연스럽도록 기준 스케일 산출
+        const refDim = Math.min(cw, ch);
+        const fontPx = Math.max(16, Math.round((refDim * st.fontSizePct) / 100));
+        const lineHeight = Math.round(fontPx * 1.36);
+
+        ctx.save();
+        ctx.font = `700 ${fontPx}px "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        ctx.miterLimit = 2;
+
+        // 각 줄 너비 측정 (캔버스 폭을 넘어가면 자동 축소 스케일 방어)
+        let maxLineWidth = 0;
+        for (const line of lines) {
+          const w = ctx.measureText(line).width;
+          if (w > maxLineWidth) maxLineWidth = w;
+        }
+
+        const safeMaxW = cw * 0.90;
+        let effectiveFontPx = fontPx;
+        let effectiveLineHeight = lineHeight;
+        if (maxLineWidth > safeMaxW && maxLineWidth > 0) {
+          const ratio = safeMaxW / maxLineWidth;
+          effectiveFontPx = Math.max(14, Math.floor(fontPx * ratio));
+          effectiveLineHeight = Math.round(effectiveFontPx * 1.36);
+          ctx.font = `700 ${effectiveFontPx}px "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
+          maxLineWidth = 0;
+          for (const line of lines) {
+            const w = ctx.measureText(line).width;
+            if (w > maxLineWidth) maxLineWidth = w;
+          }
+        }
+
+        const totalBlockHeight = lines.length * effectiveLineHeight;
+        const bottomOffsetPx = (ch * st.bottomMarginPct) / 100;
+        const blockBottomY = ch - bottomOffsetPx;
+        const blockTopY = blockBottomY - totalBlockHeight;
+
+        // 반투명 배경 박스 그리기
+        if (st.bgBoxEnabled) {
+          const padX = Math.round(effectiveFontPx * 0.55);
+          const padY = Math.round(effectiveFontPx * 0.30);
+          const boxW = Math.min(cw * 0.95, maxLineWidth + padX * 2);
+          const boxH = totalBlockHeight + padY * 2;
+          const boxX = (cw - boxW) / 2;
+          const boxY = blockTopY - padY;
+          const radius = Math.max(6, Math.round(effectiveFontPx * 0.32));
+
+          ctx.fillStyle = `rgba(0, 0, 0, ${st.bgOpacity})`;
+          ctx.beginPath();
+          if (ctx.roundRect) {
+            ctx.roundRect(boxX, boxY, boxW, boxH, radius);
+          } else {
+            ctx.rect(boxX, boxY, boxW, boxH);
+          }
+          ctx.fill();
+        }
+
+        // 외곽선 & 글자 본문 그리기
+        const strokePx = (st.strokeWidth * effectiveFontPx) / 26;
+        for (let i = 0; i < lines.length; i++) {
+          const centerY = blockTopY + i * effectiveLineHeight + effectiveLineHeight / 2;
+          const centerX = cw / 2;
+
+          if (strokePx > 0.2) {
+            ctx.lineWidth = strokePx * 2;
+            ctx.strokeStyle = st.strokeColor;
+            ctx.strokeText(lines[i], centerX, centerY);
+          }
+
+          ctx.fillStyle = st.textColor;
+          ctx.fillText(lines[i], centerX, centerY);
+        }
+
+        ctx.restore();
+      }
+
+      function drawCanvasFrame() {
+        ensureCanvasResolution();
+        const cw = previewCanvas.width;
+        const ch = previewCanvas.height;
+
+        // 배경 및 비디오 프레임 그리기
+        if (state.mediaLoaded && !state.isAudioOnly && sourceVideo.readyState >= 2) {
+          canvasCtx.drawImage(sourceVideo, 0, 0, cw, ch);
+        } else {
+          // 오디오 전용이거나 미디어 미로드 시 세련된 다크 그라디언트 배경 표시
+          const grad = canvasCtx.createLinearGradient(0, 0, 0, ch);
+          grad.addColorStop(0, '#0f172a');
+          grad.addColorStop(1, '#020617');
+          canvasCtx.fillStyle = grad;
+          canvasCtx.fillRect(0, 0, cw, ch);
+
+          if (state.mediaLoaded && state.isAudioOnly) {
+            canvasCtx.save();
+            canvasCtx.fillStyle = '#64748b';
+            canvasCtx.font = '600 28px "Noto Sans KR", sans-serif';
+            canvasCtx.textAlign = 'center';
+            canvasCtx.fillText('🎵 오디오 재생 및 자막 합성 화면', cw / 2, ch * 0.42);
+            canvasCtx.restore();
+          }
+        }
+
+        // 현재 시간에 해당하는 자막 탐색
+        let activeText = '';
+        if (state.mediaLoaded) {
+          const now = sourceVideo.currentTime || 0;
+          const seg = state.segments.find(s => now >= s.start && now <= s.end);
+          if (seg) activeText = seg.text;
+        } else if (state.segments.length > 0) {
+          // 영상을 아직 안 열었을 때도 스타일 조절을 눈으로 볼 수 있도록 첫 구간 표시
+          activeText = state.segments[0].text;
+        }
+
+        if (activeText) {
+          drawSubtitleOnCanvas(canvasCtx, cw, ch, activeText);
+        }
+      }
+
+      function startRenderLoop() {
+        if (state.rafId) cancelAnimationFrame(state.rafId);
+        function loop() {
+          drawCanvasFrame();
+          updatePlayerTimeUI();
+          if (!sourceVideo.paused && !sourceVideo.ended) {
+            state.rafId = requestAnimationFrame(loop);
+          } else {
+            state.rafId = null;
+          }
+        }
+        state.rafId = requestAnimationFrame(loop);
+      }
+
+      function updatePlayerTimeUI() {
+        if (!state.mediaLoaded) return;
+        const cur = sourceVideo.currentTime || 0;
+        const dur = Number.isFinite(sourceVideo.duration) ? sourceVideo.duration : 0;
+
+        currentTimeReadout.textContent = formatShortTime(cur);
+        totalTimeReadout.textContent = formatShortTime(dur);
+
+        if (dur > 0 && !videoSeekSlider.matches(':active')) {
+          videoSeekSlider.max = dur;
+          videoSeekSlider.value = cur;
+        }
+      }
+
+      // --- 자막 자동 생성 실행 ---
       function getTotalDurationFromInputs() {
         const min = Math.max(0, parseInt(durationMinInput.value, 10) || 0);
         const sec = Math.max(0, parseFloat(durationSecInput.value) || 0);
         return Math.max(1, min * 60 + sec);
       }
 
-      // --- 메인 실행: 자막 자동 생성 / 시간 재계산 ---
       function handleGenerateSubtitles() {
         const raw = rawTranscriptInput.value.trim();
         if (!raw) {
-          showToast('먼저 STEP 2에 대본을 붙여넣거나 [샘플 대본 넣기]를 눌러주세요.', 'warn');
+          showToast('먼저 대본을 붙여넣거나 [샘플 대본 넣기]를 눌러주세요.', 'warn');
           rawTranscriptInput.focus();
           return;
         }
 
-        // 만약 사용자가 순수 SRT 원문을 그대로 붙여넣은 경우라면 파싱 여부 확인
         const existingSrt = tryParseExistingSrt(raw);
         if (existingSrt) {
           state.segments = existingSrt;
           renderSegmentsList();
-          showToast(`기존 SRT 형식을 감지하여 ${existingSrt.length}개 구간을 그대로 불러왔습니다.`, 'success');
+          showToast(`기존 SRT 포맷을 감지하여 ${existingSrt.length}개 구간을 불러왔습니다.`, 'success');
           return;
         }
 
         const cleaned = cleanTranscriptText(raw);
         if (!cleaned) {
-          showToast('정리 후 남은 대본 텍스트가 없습니다. 입력 내용을 확인해 주세요.', 'warn');
+          showToast('정리 후 남은 텍스트가 없습니다.', 'warn');
           return;
         }
 
-        const maxChars = parseInt(maxCharsSlider.value, 10) || 16;
+        const maxChars = Math.min(32, Math.max(8, parseInt(maxCharsNumber.value, 10) || 16));
         const chunks = splitTextIntoSubtitleChunks(cleaned, maxChars, state.maxLinesPerSeg);
         if (!chunks.length) {
           showToast('분할할 문장을 찾지 못했습니다.', 'warn');
@@ -930,116 +1362,35 @@
         showToast(`총 ${state.segments.length}개의 자막 구간이 자동 생성되었습니다!`, 'success');
       }
 
-      // --- 실시간 미디어 자막 오버레이 갱신 ---
-      function updateLiveOverlay() {
-        if (!state.mediaLoaded) return;
-        const now = mediaPlayer.currentTime || 0;
-        currentTimeReadout.textContent = secondsToSrtTime(now);
-
-        const activeSeg = state.segments.find(s => now >= s.start && now <= s.end);
-        if (activeSeg && activeSeg.text.trim()) {
-          liveSubtitleOverlay.textContent = activeSeg.text.trim();
-          liveSubtitleOverlay.classList.remove('hidden');
-        } else {
-          liveSubtitleOverlay.textContent = '';
-          liveSubtitleOverlay.classList.add('hidden');
-        }
-      }
-
-      // --- 이벤트: 미디어 파일 열기 ---
-      mediaFileInput.addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-
-        if (state.mediaUrl) {
-          URL.revokeObjectURL(state.mediaUrl);
-        }
-
-        const url = URL.createObjectURL(file);
-        state.mediaUrl = url;
-        state.mediaLoaded = true;
-
-        const isAudio = file.type.startsWith('audio/') || /\.(m4a|mp3|wav|aac|amr)$/i.test(file.name);
-        mediaPlayer.src = url;
-        playerWrapper.classList.remove('hidden');
-        clearMediaBtn.classList.remove('hidden');
-
-        if (isAudio) {
-          mediaPlayer.classList.add('h-14');
-          audioBackdrop.classList.remove('hidden');
-          audioFileNameLabel.textContent = file.name;
-        } else {
-          mediaPlayer.classList.remove('h-14');
-          audioBackdrop.classList.add('hidden');
-        }
-
-        // 파일명에서 확장자를 뺀 이름을 기본 SRT 파일명으로 제안
-        const baseName = file.name.replace(/\.[^/.]+$/, '').replace(/\s+/g, '_');
-        if (baseName) {
-          exportFilenameInput.value = baseName;
-        }
-
-        mediaPlayer.onloadedmetadata = () => {
-          const dur = mediaPlayer.duration;
-          if (Number.isFinite(dur) && dur > 0) {
-            const mins = Math.floor(dur / 60);
-            const secs = Math.round((dur % 60) * 10) / 10;
-            durationMinInput.value = mins;
-            durationSecInput.value = secs;
-            mediaStatusBadge.textContent = `${file.name} (${mins}분 ${secs}초 감지됨)`;
-            showToast(`미디어 길이(${mins}분 ${secs}초)가 종료 시간에 자동 반영되었습니다.`, 'success');
-
-            // 이미 생성된 자막이 있고 대본이 있다면 안내
-            if (state.segments.length > 0) {
-              updateLiveOverlay();
-            }
-          }
-        };
-
-        mediaPlayer.onerror = () => {
-          showToast('이 기기 브라우저에서 지원하지 않는 미디어 코덱입니다.', 'error');
-        };
-      });
-
-      clearMediaBtn.addEventListener('click', () => {
-        mediaPlayer.pause();
-        mediaPlayer.removeAttribute('src');
-        mediaPlayer.load();
-        if (state.mediaUrl) {
-          URL.revokeObjectURL(state.mediaUrl);
-          state.mediaUrl = null;
-        }
-        state.mediaLoaded = false;
-        mediaFileInput.value = '';
-        playerWrapper.classList.add('hidden');
-        clearMediaBtn.classList.add('hidden');
-        mediaStatusBadge.textContent = '미디어를 열면 전체 길이가 자동 입력됩니다';
-      });
-
-      mediaPlayer.addEventListener('timeupdate', updateLiveOverlay);
-      mediaPlayer.addEventListener('seeked', updateLiveOverlay);
-
-      seekBackBtn.addEventListener('click', () => {
-        if (!state.mediaLoaded) return;
-        mediaPlayer.currentTime = Math.max(0, mediaPlayer.currentTime - 2);
-      });
-      seekForwardBtn.addEventListener('click', () => {
-        if (!state.mediaLoaded) return;
-        mediaPlayer.currentTime = Math.min(mediaPlayer.duration || Infinity, mediaPlayer.currentTime + 2);
-      });
-      playPauseBtn.addEventListener('click', () => {
-        if (!state.mediaLoaded) return;
-        if (mediaPlayer.paused) mediaPlayer.play();
-        else mediaPlayer.pause();
-      });
-
-      // --- 이벤트: 대본 입력 및 파일 불러오기 ---
+      // --- STEP 1 이벤트 바인딩 ---
       rawTranscriptInput.addEventListener('input', updateCharCount);
+
+      maxCharsSlider.addEventListener('input', () => {
+        maxCharsNumber.value = maxCharsSlider.value;
+      });
+      maxCharsNumber.addEventListener('input', () => {
+        const v = Math.min(32, Math.max(8, parseInt(maxCharsNumber.value, 10) || 16));
+        maxCharsSlider.value = v;
+      });
+
+      linesOptionBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.maxLinesPerSeg = parseInt(btn.dataset.lines, 10) || 2;
+          linesOptionBtns.forEach(b => {
+            const active = b === btn;
+            b.className = active
+              ? 'lines-option-btn py-2 px-3 rounded-xl border text-xs font-semibold transition border-blue-600 bg-blue-600 text-white shadow-sm'
+              : 'lines-option-btn py-2 px-3 rounded-xl border text-xs font-semibold transition border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300';
+          });
+        });
+      });
 
       loadSampleBtn.addEventListener('click', () => {
         rawTranscriptInput.value = SAMPLE_CLOVA_TEXT;
-        durationMinInput.value = 1;
-        durationSecInput.value = 58;
+        if (!state.mediaLoaded) {
+          durationMinInput.value = 1;
+          durationSecInput.value = 58;
+        }
         startMarginInput.value = 0.8;
         updateCharCount();
         handleGenerateSubtitles();
@@ -1049,6 +1400,18 @@
         rawTranscriptInput.value = '';
         updateCharCount();
         showToast('대본 입력창을 비웠습니다.', 'info');
+      });
+
+      resetAllBtn.addEventListener('click', () => {
+        if (state.isExporting) {
+          showToast('내보내기가 진행 중일 때는 초기화할 수 없습니다.', 'warn');
+          return;
+        }
+        rawTranscriptInput.value = '';
+        state.segments = [];
+        updateCharCount();
+        renderSegmentsList();
+        showToast('대본과 자막 리스트를 초기화했습니다.', 'info');
       });
 
       textFileInput.addEventListener('change', (e) => {
@@ -1070,14 +1433,13 @@
             renderSegmentsList();
             showToast(`SRT 파일(${parsedSrt.length}개 구간)을 불러왔습니다.`, 'success');
           } else {
-            showToast(`텍스트 파일(${file.name})을 불러왔습니다. [자막 자동 생성]을 눌러주세요.`, 'success');
+            showToast(`텍스트 파일(${file.name})을 불러왔습니다. [자막 자동 분할]을 눌러주세요.`, 'success');
           }
         };
         reader.readAsText(file, 'utf-8');
         textFileInput.value = '';
       });
 
-      // --- 이벤트: 오타 찾아 바꾸기 ---
       function replaceInBothTranscriptAndSegments(findStr, replaceStr) {
         if (!findStr) return 0;
         let count = 0;
@@ -1113,52 +1475,27 @@
         }
         const changed = replaceInBothTranscriptAndSegments(findStr, replaceStr);
         if (changed > 0) {
-          showToast(`'${findStr}' → '${replaceStr}' 총 ${changed}곳을 변경했습니다.`, 'success');
+          showToast(`'${findStr}' → '${replaceStr}' 총 ${changed}곳을 치환했습니다.`, 'success');
         } else {
           showToast(`일치하는 '${findStr}' 단어를 찾지 못했습니다.`, 'warn');
         }
       });
 
       presetTypoBtn.addEventListener('click', () => {
-        const presets = [
-          ['보식 장벽', '보습 장벽'],
-          ['보식', '보습'],
-          ['재형', '제형'],
-          ['영향을 주는 라인', '영양을 주는 라인'],
-          ['2000 탄력', '미백 탄력'],
-          ['썬크림', '선크림']
-        ];
         let total = 0;
-        for (const [f, r] of presets) {
-          total += replaceInBothTranscriptAndSegments(f, r);
+        for (const [f, r] of TYPO_DICTIONARY) {
+          if (f !== r) total += replaceInBothTranscriptAndSegments(f, r);
         }
         if (total > 0) {
-          showToast(`자주 틀리는 음성인식 오타 ${total}곳을 자동 교정했습니다.`, 'success');
+          showToast(`음성인식 오타 사전 기준으로 ${total}곳을 일괄 교정했습니다.`, 'success');
         } else {
-          showToast('현재 텍스트에서 교정할 예시 오타가 발견되지 않았습니다.', 'info');
+          showToast('교정할 사전 오타 항목이 발견되지 않았습니다.', 'info');
         }
-      });
-
-      // --- 이벤트: 분할 설정 슬라이더 및 줄 수 선택 ---
-      maxCharsSlider.addEventListener('input', () => {
-        maxCharsValue.textContent = maxCharsSlider.value;
-      });
-
-      linesOptionBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.maxLinesPerSeg = parseInt(btn.dataset.lines, 10) || 2;
-          linesOptionBtns.forEach(b => {
-            const active = b === btn;
-            b.className = active
-              ? 'lines-option-btn py-2 px-3 rounded-xl border text-xs font-semibold transition border-blue-600 bg-blue-600 text-white shadow-sm'
-              : 'lines-option-btn py-2 px-3 rounded-xl border text-xs font-semibold transition border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300';
-          });
-        });
       });
 
       generateSubtitlesBtn.addEventListener('click', handleGenerateSubtitles);
 
-      // --- 이벤트: 전체 자막 싱크 일괄 이동 ---
+      // --- STEP 2 이벤트: 싱크 일괄 이동 및 구간 카드 조작 ---
       shiftAllBtns.forEach(btn => {
         btn.addEventListener('click', () => {
           if (!state.segments.length) {
@@ -1179,7 +1516,6 @@
         });
       });
 
-      // --- 이벤트 위임: 구간별 편집 카드 동작 ---
       segmentsListContainer.addEventListener('input', (e) => {
         const target = e.target;
         const idx = parseInt(target.dataset.index, 10);
@@ -1224,54 +1560,54 @@
         }
       });
 
+      function seekVideoToSegment(idx, autoPlay = false) {
+        if (!state.segments[idx]) return;
+        if (!state.mediaLoaded) {
+          showToast('STEP 3에서 원본 동영상을 불러오면 해당 구간으로 즉시 이동합니다.', 'info');
+          return;
+        }
+        if (state.isExporting) return;
+
+        sourceVideo.currentTime = state.segments[idx].start;
+        updatePlayerTimeUI();
+        drawCanvasFrame();
+        if (autoPlay) {
+          sourceVideo.play().catch(() => {});
+        }
+      }
+
       segmentsListContainer.addEventListener('click', (e) => {
+        // 입력창 클릭 시에는 카드 시크 이동 방지
+        if (e.target.matches('textarea, input')) return;
+
         const btn = e.target.closest('button[data-action]');
-        if (!btn) return;
+        if (!btn) {
+          const card = e.target.closest('.segment-card');
+          if (card) {
+            const cIdx = parseInt(card.dataset.index, 10);
+            if (!Number.isNaN(cIdx)) seekVideoToSegment(cIdx, false);
+          }
+          return;
+        }
 
         const action = btn.dataset.action;
         const idx = parseInt(btn.dataset.index, 10);
         if (Number.isNaN(idx) || !state.segments[idx]) return;
-
         const seg = state.segments[idx];
 
         if (action === 'seek') {
-          if (!state.mediaLoaded) {
-            showToast('STEP 1에서 영상이나 오디오 파일을 먼저 열어주세요.', 'warn');
-            return;
-          }
-          mediaPlayer.currentTime = seg.start;
-          mediaPlayer.play();
-          playerWrapper.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
-
-        else if (action === 'stamp-start') {
-          if (!state.mediaLoaded) {
-            showToast('STEP 1에서 미디어를 열면 현재 재생 시각을 바로 찍을 수 있습니다.', 'warn');
-            return;
-          }
-          const now = roundMs(mediaPlayer.currentTime);
-          seg.start = now;
-          if (seg.end <= seg.start) seg.end = roundMs(seg.start + 1.0);
+          seekVideoToSegment(idx, true);
+          videoStudioSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        } else if (action === 'nudge-start') {
+          const d = parseFloat(btn.dataset.delta) || 0;
+          seg.start = roundMs(Math.max(0, seg.start + d));
+          if (seg.end <= seg.start) seg.end = roundMs(seg.start + 0.3);
           renderSegmentsList();
-          showToast(`#${idx + 1} 시작 시각을 ${secondsToSrtTime(now)}로 맞췄습니다.`, 'success');
-        }
-
-        else if (action === 'stamp-end') {
-          if (!state.mediaLoaded) {
-            showToast('STEP 1에서 미디어를 열면 현재 재생 시각을 바로 찍을 수 있습니다.', 'warn');
-            return;
-          }
-          const now = roundMs(mediaPlayer.currentTime);
-          if (now <= seg.start) {
-            showToast('종료 시각은 시작 시각보다 뒤여야 합니다.', 'warn');
-            return;
-          }
-          seg.end = now;
+        } else if (action === 'nudge-end') {
+          const d = parseFloat(btn.dataset.delta) || 0;
+          seg.end = roundMs(Math.max(seg.start + 0.2, seg.end + d));
           renderSegmentsList();
-          showToast(`#${idx + 1} 종료 시각을 ${secondsToSrtTime(now)}로 맞췄습니다.`, 'success');
-        }
-
-        else if (action === 'split') {
+        } else if (action === 'split') {
           const text = seg.text.trim();
           if (text.length < 2) {
             showToast('텍스트가 너무 짧아 나눌 수 없습니다.', 'warn');
@@ -1279,47 +1615,31 @@
           }
           let part1 = '';
           let part2 = '';
-
           if (text.includes('\n')) {
             const lines = text.split('\n');
-            const midLine = Math.ceil(lines.length / 2);
-            part1 = lines.slice(0, midLine).join('\n').trim();
-            part2 = lines.slice(midLine).join('\n').trim();
+            const mid = Math.ceil(lines.length / 2);
+            part1 = lines.slice(0, mid).join('\n').trim();
+            part2 = lines.slice(mid).join('\n').trim();
           } else {
             const words = text.split(/\s+/);
             if (words.length >= 2) {
-              const midWord = Math.ceil(words.length / 2);
-              part1 = words.slice(0, midWord).join(' ');
-              part2 = words.slice(midWord).join(' ');
+              const mid = Math.ceil(words.length / 2);
+              part1 = words.slice(0, mid).join(' ');
+              part2 = words.slice(mid).join(' ');
             } else {
-              const midChar = Math.ceil(text.length / 2);
-              part1 = text.slice(0, midChar);
-              part2 = text.slice(midChar);
+              const mid = Math.ceil(text.length / 2);
+              part1 = text.slice(0, mid);
+              part2 = text.slice(mid);
             }
           }
-
           const ratio = part1.length / Math.max(1, part1.length + part2.length);
           const midTime = roundMs(seg.start + (seg.end - seg.start) * ratio);
-
-          const firstSeg = {
-            id: seg.id,
-            start: seg.start,
-            end: Math.max(roundMs(seg.start + 0.15), midTime),
-            text: part1
-          };
-          const secondSeg = {
-            id: uid(),
-            start: Math.max(roundMs(firstSeg.end + 0.05), midTime),
-            end: Math.max(roundMs(midTime + 0.25), seg.end),
-            text: part2
-          };
-
+          const firstSeg = { id: seg.id, start: seg.start, end: Math.max(roundMs(seg.start + 0.15), midTime), text: part1 };
+          const secondSeg = { id: uid(), start: Math.max(roundMs(firstSeg.end + 0.04), midTime), end: Math.max(roundMs(midTime + 0.25), seg.end), text: part2 };
           state.segments.splice(idx, 1, firstSeg, secondSeg);
           renderSegmentsList();
           showToast(`#${idx + 1} 구간을 두 개로 나누었습니다.`, 'info');
-        }
-
-        else if (action === 'merge-next') {
+        } else if (action === 'merge-next') {
           if (idx >= state.segments.length - 1) return;
           const nextSeg = state.segments[idx + 1];
           seg.end = nextSeg.end;
@@ -1327,64 +1647,42 @@
           state.segments.splice(idx + 1, 1);
           renderSegmentsList();
           showToast(`#${idx + 1} 구간과 아래 구간을 합쳤습니다.`, 'info');
-        }
-
-        else if (action === 'insert-after') {
+        } else if (action === 'insert-after') {
           const nextSeg = state.segments[idx + 1];
-          const newStart = roundMs(seg.end + 0.1);
-          const newEnd = nextSeg
-            ? roundMs(Math.max(newStart + 0.5, nextSeg.start - 0.05))
-            : roundMs(newStart + 2.0);
-
-          state.segments.splice(idx + 1, 0, {
-            id: uid(),
-            start: newStart,
-            end: newEnd,
-            text: '새 자막을 입력하세요'
-          });
+          const newStart = roundMs(seg.end + 0.08);
+          const newEnd = nextSeg ? roundMs(Math.max(newStart + 0.5, nextSeg.start - 0.05)) : roundMs(newStart + 2.0);
+          state.segments.splice(idx + 1, 0, { id: uid(), start: newStart, end: newEnd, text: '새 자막을 입력하세요' });
           renderSegmentsList();
-          showToast(`#${idx + 2} 새 자막 구간을 추가했습니다.`, 'info');
-        }
-
-        else if (action === 'delete') {
+          showToast('새 자막 구간을 추가했습니다.', 'info');
+        } else if (action === 'delete') {
           state.segments.splice(idx, 1);
           renderSegmentsList();
-          showToast(`구간을 삭제했습니다.`, 'info');
+          showToast('구간을 삭제했습니다.', 'info');
         }
       });
 
       addLastSegmentBtn.addEventListener('click', () => {
         const last = state.segments[state.segments.length - 1];
         const newStart = last ? roundMs(last.end + 0.2) : 0.8;
-        state.segments.push({
-          id: uid(),
-          start: newStart,
-          end: roundMs(newStart + 2.5),
-          text: '새 자막을 입력하세요'
-        });
+        state.segments.push({ id: uid(), start: newStart, end: roundMs(newStart + 2.5), text: '새 자막을 입력하세요' });
         renderSegmentsList();
         showToast('맨 끝에 새 자막 구간을 추가했습니다.', 'info');
       });
 
-      // --- 내보내기 파일명 정리 ---
-      function getCleanSrtFilename() {
+      // --- SRT 다운로드 / 공유 / 복사 ---
+      function getCleanBaseFilename() {
         const rawName = (exportFilenameInput.value || 'subtitles').trim();
-        const safeName = rawName.replace(/\.srt$/i, '').replace(/[\\/:*?"<>|]/g, '_') || 'subtitles';
-        return safeName + '.srt';
+        return rawName.replace(/\.(srt|mp4|webm)$/i, '').replace(/[\\/:*?"<>|]/g, '_') || 'subtitles';
       }
 
-      // --- 이벤트: .srt 파일 다운로드 ---
       downloadSrtBtn.addEventListener('click', () => {
         if (!state.segments.length) {
           showToast('먼저 자막을 생성해 주세요.', 'warn');
           return;
         }
-        const srtContent = buildSrtContent();
-        const filename = getCleanSrtFilename();
-        // UTF-8 (BOM 없이 표준 UTF-8, 대부분 편집기 호환)
-        const blob = new Blob([srtContent], { type: 'text/plain;charset=utf-8' });
+        const filename = getCleanBaseFilename() + '.srt';
+        const blob = new Blob([buildSrtContent()], { type: 'text/plain;charset=utf-8' });
         const url = URL.createObjectURL(blob);
-
         const a = document.createElement('a');
         a.href = url;
         a.download = filename;
@@ -1392,51 +1690,39 @@
         a.click();
         document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(url), 3000);
-
-        showToast(`'${filename}' 다운로드를 시작했습니다.`, 'success');
+        showToast(`'${filename}' 파일을 다운로드했습니다.`, 'success');
       });
 
-      // --- 이벤트: iOS Safari Web Share API 파일 공유/저장 ---
       shareSrtBtn.addEventListener('click', async () => {
         if (!state.segments.length) {
           showToast('먼저 자막을 생성해 주세요.', 'warn');
           return;
         }
         const srtContent = buildSrtContent();
-        const filename = getCleanSrtFilename();
-
+        const filename = getCleanBaseFilename() + '.srt';
         try {
           const file = new File([srtContent], filename, { type: 'text/plain;charset=utf-8' });
           if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({
-              files: [file],
-              title: filename
-            });
-            showToast('공유 시트에서 [파일에 저장]을 선택하면 바로 저장됩니다.', 'success');
+            await navigator.share({ files: [file], title: filename });
             return;
           }
           if (navigator.share) {
-            await navigator.share({
-              title: filename,
-              text: srtContent
-            });
+            await navigator.share({ title: filename, text: srtContent });
             return;
           }
-          showToast('현재 브라우저는 파일 공유 시트를 지원하지 않습니다. 왼쪽 [.srt 파일 다운로드]를 이용해 주세요.', 'warn');
+          showToast('이 브라우저는 공유 시트를 지원하지 않습니다. [.srt 파일 다운로드]를 눌러주세요.', 'warn');
         } catch (err) {
           if (err && err.name === 'AbortError') return;
-          showToast('파일 공유를 실행할 수 없습니다. [.srt 파일 다운로드] 버튼을 사용해 주세요.', 'warn');
+          showToast('[.srt 파일 다운로드] 버튼을 이용해 주세요.', 'warn');
         }
       });
 
-      // --- 이벤트: 클립보드 전체 복사 (iFrame 호환 execCommand 폴백 포함) ---
       copySrtBtn.addEventListener('click', () => {
         if (!state.segments.length) {
-          showToast('복사할 자막이 없습니다. 먼저 자막을 생성해 주세요.', 'warn');
+          showToast('복사할 자막이 없습니다.', 'warn');
           return;
         }
         const srtContent = buildSrtContent();
-
         const tempTa = document.createElement('textarea');
         tempTa.value = srtContent;
         tempTa.style.position = 'fixed';
@@ -1454,18 +1740,537 @@
         document.body.removeChild(tempTa);
 
         if (copied) {
-          showToast('SRT 자막 원문 전체가 클립보드에 복사되었습니다!', 'success');
+          showToast('SRT 텍스트 전체가 클립보드에 복사되었습니다!', 'success');
         } else if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(srtContent)
-            .then(() => showToast('SRT 자막 원문 전체가 클립보드에 복사되었습니다!', 'success'))
-            .catch(() => showToast('복사에 실패했습니다. 아래 미리보기 창에서 직접 복사해 주세요.', 'error'));
-        } else {
-          showToast('아래 미리보기 창을 열어 전체 선택 후 복사해 주세요.', 'warn');
+            .then(() => showToast('SRT 텍스트 전체가 클립보드에 복사되었습니다!', 'success'))
+            .catch(() => showToast('복사에 실패했습니다. 아래 미리보기를 직접 복사해 주세요.', 'error'));
         }
       });
 
-      // 초기 상태 세팅
+      // --- STEP 3 이벤트: 로컬 동영상 불러오기 및 플레이어 제어 ---
+      function setPlayerControlsEnabled(enabled) {
+        videoSeekSlider.disabled = !enabled;
+        playPauseBtn.disabled = !enabled;
+        seekBackBtn.disabled = !enabled;
+        seekForwardBtn.disabled = !enabled;
+        muteToggleBtn.disabled = !enabled;
+      }
+
+      mediaFileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (state.isExporting) {
+          showToast('내보내기 진행 중에는 영상을 변경할 수 없습니다.', 'warn');
+          return;
+        }
+
+        if (state.mediaUrl) {
+          URL.revokeObjectURL(state.mediaUrl);
+        }
+
+        const url = URL.createObjectURL(file);
+        state.mediaUrl = url;
+        state.mediaLoaded = true;
+        state.isAudioOnly = file.type.startsWith('audio/') || /\.(m4a|mp3|wav|aac|amr)$/i.test(file.name);
+
+        sourceVideo.src = url;
+        sourceVideo.muted = false;
+        muteToggleBtn.textContent = '🔊 소리 켜짐';
+        emptyCanvasPrompt.classList.add('hidden');
+        clearMediaBtn.classList.remove('hidden');
+        setPlayerControlsEnabled(true);
+
+        const baseName = file.name.replace(/\.[^/.]+$/, '').replace(/\s+/g, '_');
+        if (baseName) exportFilenameInput.value = baseName;
+
+        sourceVideo.onloadedmetadata = () => {
+          const dur = sourceVideo.duration;
+          if (Number.isFinite(dur) && dur > 0) {
+            const mins = Math.floor(dur / 60);
+            const secs = Math.round((dur % 60) * 10) / 10;
+            durationMinInput.value = mins;
+            durationSecInput.value = secs;
+            videoSeekSlider.max = dur;
+            videoSeekSlider.value = 0;
+            mediaStatusBadge.textContent = `${file.name} (${mins}분 ${secs}초${
+              !state.isAudioOnly && sourceVideo.videoWidth ? ` · ${sourceVideo.videoWidth}×${sourceVideo.videoHeight}` : ''
+            })`;
+            updatePlayerTimeUI();
+            showToast(`영상 길이(${mins}분 ${secs}초)가 반영되었습니다.`, 'success');
+          }
+          // 첫 프레임 표시를 위해 살짝 시크
+          sourceVideo.currentTime = 0.001;
+        };
+
+        sourceVideo.onloadeddata = () => {
+          drawCanvasFrame();
+        };
+
+        sourceVideo.onerror = () => {
+          showToast('이 브라우저에서 재생할 수 없는 비디오/오디오 코덱입니다.', 'error');
+        };
+      });
+
+      clearMediaBtn.addEventListener('click', () => {
+        if (state.isExporting) {
+          showToast('내보내기가 끝난 뒤 닫을 수 있습니다.', 'warn');
+          return;
+        }
+        sourceVideo.pause();
+        sourceVideo.removeAttribute('src');
+        sourceVideo.load();
+        if (state.mediaUrl) {
+          URL.revokeObjectURL(state.mediaUrl);
+          state.mediaUrl = null;
+        }
+        state.mediaLoaded = false;
+        mediaFileInput.value = '';
+        clearMediaBtn.classList.add('hidden');
+        emptyCanvasPrompt.classList.remove('hidden');
+        setPlayerControlsEnabled(false);
+        playPauseBtn.textContent = '▶ 재생';
+        currentTimeReadout.textContent = '00:00.0';
+        totalTimeReadout.textContent = '00:00.0';
+        mediaStatusBadge.textContent = '영상을 열면 길이가 자동 연동됩니다';
+        drawCanvasFrame();
+      });
+
+      sourceVideo.addEventListener('play', () => {
+        playPauseBtn.textContent = '⏸ 일시정지';
+        startRenderLoop();
+      });
+
+      sourceVideo.addEventListener('pause', () => {
+        if (!state.isExporting) {
+          playPauseBtn.textContent = '▶ 재생';
+        }
+        drawCanvasFrame();
+      });
+
+      sourceVideo.addEventListener('seeked', () => {
+        updatePlayerTimeUI();
+        drawCanvasFrame();
+      });
+
+      sourceVideo.addEventListener('timeupdate', () => {
+        updatePlayerTimeUI();
+        if (sourceVideo.paused) drawCanvasFrame();
+      });
+
+      playPauseBtn.addEventListener('click', () => {
+        if (!state.mediaLoaded || state.isExporting) return;
+        if (sourceVideo.paused || sourceVideo.ended) {
+          if (sourceVideo.ended) sourceVideo.currentTime = 0;
+          sourceVideo.play().catch(() => showToast('재생 권한이 차단되었습니다. 다시 한 번 눌러주세요.', 'warn'));
+        } else {
+          sourceVideo.pause();
+        }
+      });
+
+      seekBackBtn.addEventListener('click', () => {
+        if (!state.mediaLoaded || state.isExporting) return;
+        sourceVideo.currentTime = Math.max(0, (sourceVideo.currentTime || 0) - 2);
+      });
+
+      seekForwardBtn.addEventListener('click', () => {
+        if (!state.mediaLoaded || state.isExporting) return;
+        const dur = Number.isFinite(sourceVideo.duration) ? sourceVideo.duration : Infinity;
+        sourceVideo.currentTime = Math.min(dur, (sourceVideo.currentTime || 0) + 2);
+      });
+
+      muteToggleBtn.addEventListener('click', () => {
+        if (!state.mediaLoaded || state.isExporting) return;
+        sourceVideo.muted = !sourceVideo.muted;
+        muteToggleBtn.textContent = sourceVideo.muted ? '🔇 음소거됨' : '🔊 소리 켜짐';
+      });
+
+      videoSeekSlider.addEventListener('input', () => {
+        if (!state.mediaLoaded || state.isExporting) return;
+        sourceVideo.currentTime = parseFloat(videoSeekSlider.value) || 0;
+        drawCanvasFrame();
+      });
+
+      // --- 자막 스타일 커스터마이징 이벤트 ---
+      function syncStyleControlsFromState() {
+        const st = state.style;
+        styleFontSizeSlider.value = st.fontSizePct;
+        styleFontSizeLabel.textContent = `${st.fontSizePct.toFixed(1)}%`;
+        styleBottomMarginSlider.value = st.bottomMarginPct;
+        styleBottomMarginLabel.textContent = `${st.bottomMarginPct}%`;
+        styleTextColorInput.value = st.textColor;
+        styleStrokeColorInput.value = st.strokeColor;
+        styleStrokeWidthSlider.value = st.strokeWidth;
+        styleStrokeWidthLabel.textContent = String(st.strokeWidth);
+        styleBgBoxToggle.checked = st.bgBoxEnabled;
+        styleBgOpacitySlider.value = Math.round(st.bgOpacity * 100);
+        styleBgOpacityLabel.textContent = `${Math.round(st.bgOpacity * 100)}%`;
+
+        fsizePresetBtns.forEach(b => {
+          const match = Math.abs(parseFloat(b.dataset.fsize) - st.fontSizePct) < 0.25;
+          b.className = match
+            ? 'fsize-preset-btn px-2 py-0.5 rounded bg-blue-600 text-white border border-blue-600 text-[11px] font-semibold'
+            : 'fsize-preset-btn px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[11px] font-semibold';
+        });
+
+        drawCanvasFrame();
+      }
+
+      fsizePresetBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.style.fontSizePct = parseFloat(btn.dataset.fsize) || 4.8;
+          syncStyleControlsFromState();
+        });
+      });
+
+      styleFontSizeSlider.addEventListener('input', () => {
+        state.style.fontSizePct = parseFloat(styleFontSizeSlider.value) || 4.8;
+        syncStyleControlsFromState();
+      });
+
+      styleBottomMarginSlider.addEventListener('input', () => {
+        state.style.bottomMarginPct = parseInt(styleBottomMarginSlider.value, 10) || 8;
+        styleBottomMarginLabel.textContent = `${state.style.bottomMarginPct}%`;
+        drawCanvasFrame();
+      });
+
+      styleTextColorInput.addEventListener('input', () => {
+        state.style.textColor = styleTextColorInput.value;
+        drawCanvasFrame();
+      });
+
+      styleStrokeColorInput.addEventListener('input', () => {
+        state.style.strokeColor = styleStrokeColorInput.value;
+        drawCanvasFrame();
+      });
+
+      styleStrokeWidthSlider.addEventListener('input', () => {
+        state.style.strokeWidth = parseFloat(styleStrokeWidthSlider.value) || 0;
+        styleStrokeWidthLabel.textContent = String(state.style.strokeWidth);
+        drawCanvasFrame();
+      });
+
+      styleBgBoxToggle.addEventListener('change', () => {
+        state.style.bgBoxEnabled = styleBgBoxToggle.checked;
+        drawCanvasFrame();
+      });
+
+      styleBgOpacitySlider.addEventListener('input', () => {
+        const pct = parseInt(styleBgOpacitySlider.value, 10) || 60;
+        state.style.bgOpacity = pct / 100;
+        styleBgOpacityLabel.textContent = `${pct}%`;
+        drawCanvasFrame();
+      });
+
+      resetStyleBtn.addEventListener('click', () => {
+        state.style = { ...DEFAULT_STYLE };
+        syncStyleControlsFromState();
+        showToast('기본 자막 스타일로 복원했습니다.', 'info');
+      });
+
+      // --- STEP 4: Wake Lock (화면 꺼짐 방지) 헬퍼 ---
+      async function requestScreenWakeLock() {
+        try {
+          if ('wakeLock' in navigator && navigator.wakeLock.request) {
+            state.wakeLock = await navigator.wakeLock.request('screen');
+          }
+        } catch (e) {
+          state.wakeLock = null;
+        }
+      }
+
+      async function releaseScreenWakeLock() {
+        try {
+          if (state.wakeLock) {
+            await state.wakeLock.release();
+            state.wakeLock = null;
+          }
+        } catch (e) {
+          state.wakeLock = null;
+        }
+      }
+
+      // --- Web Audio API 오디오 트랙 추출 (createMediaElementSource 중복 연결 오류 완벽 방지) ---
+      function getAudioTracksForRecording() {
+        // 1차: Web Audio API 싱글톤 그래프 연결 (스피커 모니터링 + 녹화 스트림 동시 공급)
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            if (!state.audioCtx) {
+              state.audioCtx = new AudioCtx();
+            }
+            if (state.audioCtx.state === 'suspended') {
+              state.audioCtx.resume();
+            }
+            // createMediaElementSource는 동일 엘리먼트에 평생 단 1회만 호출 가능하므로 state에 캐싱
+            if (!state.mediaElementSource) {
+              state.mediaElementSource = state.audioCtx.createMediaElementSource(sourceVideo);
+              state.audioDestNode = state.audioCtx.createMediaStreamDestination();
+              state.mediaElementSource.connect(state.audioDestNode);
+              state.mediaElementSource.connect(state.audioCtx.destination);
+            }
+            const tracks = state.audioDestNode.stream.getAudioTracks();
+            if (tracks && tracks.length > 0) {
+              return tracks;
+            }
+          }
+        } catch (err) {
+          // Web Audio 실패 시 아래 captureStream 폴백으로 이동
+        }
+
+        // 2차 폴백: sourceVideo.captureStream / mozCaptureStream
+        try {
+          const vidStream = sourceVideo.captureStream
+            ? sourceVideo.captureStream()
+            : (sourceVideo.mozCaptureStream ? sourceVideo.mozCaptureStream() : null);
+          if (vidStream) {
+            return vidStream.getAudioTracks();
+          }
+        } catch (err) {
+          // 오디오 트랙 없음
+        }
+
+        return [];
+      }
+
+      // --- 자막 입힌 동영상 실시간 녹화 내보내기 ---
+      async function startSubtitledVideoExport() {
+        if (!state.mediaLoaded) {
+          showToast('먼저 STEP 3에서 원본 동영상을 불러와 주세요.', 'warn');
+          videoStudioSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
+        if (!state.segments.length) {
+          showToast('합성할 자막이 없습니다. STEP 1에서 자막을 먼저 생성해 주세요.', 'warn');
+          return;
+        }
+        if (typeof MediaRecorder === 'undefined' || !previewCanvas.captureStream) {
+          showToast('현재 브라우저는 캔버스 영상 녹화를 지원하지 않습니다. SRT 다운로드 후 VN 앱을 이용해 주세요.', 'error');
+          return;
+        }
+        const totalDur = sourceVideo.duration;
+        if (!Number.isFinite(totalDur) || totalDur <= 0) {
+          showToast('영상 길이 정보를 아직 읽지 못했습니다. 잠시 후 다시 시도해 주세요.', 'warn');
+          return;
+        }
+
+        // 이전 내보내기 결과 정리
+        if (state.exportedUrl) {
+          URL.revokeObjectURL(state.exportedUrl);
+          state.exportedUrl = null;
+          state.exportedBlob = null;
+        }
+        exportResultPanel.classList.add('hidden');
+
+        state.isExporting = true;
+        state.exportCancelled = false;
+        state.recordedChunks = [];
+
+        // UI 잠금 및 진행률 패널 표시
+        setPlayerControlsEnabled(false);
+        startVideoExportBtn.disabled = true;
+        cancelVideoExportBtn.classList.remove('hidden');
+        exportProgressPanel.classList.remove('hidden');
+        exportProgressBar.style.width = '0%';
+        exportPercentLabel.textContent = '0%';
+        exportElapsedLabel.textContent = '경과: 00:00';
+        exportRemainingLabel.textContent = `남은 시간: 약 ${formatMmSs(totalDur)}`;
+
+        await requestScreenWakeLock();
+
+        // 녹화 중 오디오가 정상 출력되도록 음소거 해제 및 처음 위치로 이동
+        sourceVideo.pause();
+        sourceVideo.muted = false;
+        sourceVideo.playbackRate = 1.0;
+        muteToggleBtn.textContent = '🔊 소리 켜짐';
+
+        ensureCanvasResolution();
+        sourceVideo.currentTime = 0;
+
+        // 시크 완료 대기
+        await new Promise(resolve => {
+          const onSeeked = () => {
+            sourceVideo.removeEventListener('seeked', onSeeked);
+            resolve();
+          };
+          sourceVideo.addEventListener('seeked', onSeeked);
+          setTimeout(onSeeked, 400);
+        });
+
+        drawCanvasFrame();
+
+        // Canvas 30fps 비디오 스트림 + 원본 오디오 트랙 결합
+        const canvasStream = previewCanvas.captureStream(30);
+        const combinedTracks = [...canvasStream.getVideoTracks()];
+        const audioTracks = getAudioTracksForRecording();
+        audioTracks.forEach(t => combinedTracks.push(t));
+
+        const combinedStream = new MediaStream(combinedTracks);
+
+        // 영상 해상도에 맞춘 적정 비트레이트 (화질 확보)
+        const pixelCount = previewCanvas.width * previewCanvas.height;
+        const targetVideoBps = pixelCount >= 1920 * 1080 ? 6000000 : 4000000;
+
+        const recorderOptions = { videoBitsPerSecond: targetVideoBps };
+        if (state.supportedMimeType) {
+          recorderOptions.mimeType = state.supportedMimeType;
+        }
+
+        let recorder;
+        try {
+          recorder = new MediaRecorder(combinedStream, recorderOptions);
+        } catch (err) {
+          recorder = new MediaRecorder(combinedStream);
+        }
+        state.mediaRecorder = recorder;
+
+        const exportStartTs = performance.now();
+
+        const progressTimer = setInterval(() => {
+          if (!state.isExporting) return;
+          const cur = sourceVideo.currentTime || 0;
+          const pct = Math.min(99, Math.round((cur / totalDur) * 100));
+          const elapsedSec = (performance.now() - exportStartTs) / 1000;
+          const remainSec = Math.max(0, totalDur - cur);
+
+          exportProgressBar.style.width = `${pct}%`;
+          exportPercentLabel.textContent = `${pct}%`;
+          exportElapsedLabel.textContent = `경과: ${formatMmSs(elapsedSec)}`;
+          exportRemainingLabel.textContent = `남은 시간: 약 ${formatMmSs(remainSec)}`;
+        }, 250);
+
+        const cleanupAfterExport = async () => {
+          clearInterval(progressTimer);
+          sourceVideo.removeEventListener('ended', handleVideoEnded);
+          state.isExporting = false;
+          setPlayerControlsEnabled(true);
+          startVideoExportBtn.disabled = false;
+          cancelVideoExportBtn.classList.add('hidden');
+          playPauseBtn.textContent = '▶ 재생';
+          await releaseScreenWakeLock();
+        };
+
+        recorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) {
+            state.recordedChunks.push(ev.data);
+          }
+        };
+
+        recorder.onstop = async () => {
+          await cleanupAfterExport();
+
+          if (state.exportCancelled) {
+            exportProgressPanel.classList.add('hidden');
+            state.recordedChunks = [];
+            showToast('동영상 내보내기를 취소했습니다.', 'info');
+            return;
+          }
+
+          if (!state.recordedChunks.length) {
+            exportProgressPanel.classList.add('hidden');
+            showToast('녹화된 영상 데이터가 없습니다. 기기 브라우저 호환성을 확인해 주세요.', 'error');
+            return;
+          }
+
+          const finalMime = recorder.mimeType || state.supportedMimeType || 'video/webm';
+          const ext = finalMime.includes('mp4') ? 'mp4' : 'webm';
+          state.outputExt = ext;
+
+          const blob = new Blob(state.recordedChunks, { type: finalMime });
+          const url = URL.createObjectURL(blob);
+          state.exportedBlob = blob;
+          state.exportedUrl = url;
+
+          exportProgressBar.style.width = '100%';
+          exportPercentLabel.textContent = '100%';
+          setTimeout(() => exportProgressPanel.classList.add('hidden'), 500);
+
+          const sizeMb = (blob.size / (1024 * 1024)).toFixed(1);
+          exportResultMeta.textContent = `${previewCanvas.width}×${previewCanvas.height} · ${sizeMb}MB · .${ext.toUpperCase()}`;
+          exportedResultVideo.src = url;
+          exportResultPanel.classList.remove('hidden');
+          exportResultPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+          showToast('자막 입힌 동영상 렌더링이 완료되었습니다!', 'success');
+        };
+
+        function handleVideoEnded() {
+          if (recorder && recorder.state === 'recording') {
+            drawCanvasFrame();
+            setTimeout(() => {
+              if (recorder.state === 'recording') recorder.stop();
+            }, 150);
+          }
+        }
+
+        sourceVideo.addEventListener('ended', handleVideoEnded);
+
+        try {
+          recorder.start(500);
+          await sourceVideo.play();
+          startRenderLoop();
+        } catch (err) {
+          state.exportCancelled = true;
+          if (recorder.state === 'recording') recorder.stop();
+          await cleanupAfterExport();
+          exportProgressPanel.classList.add('hidden');
+          showToast('자동 재생이 차단되어 녹화를 시작할 수 없습니다. 영상을 한 번 재생한 뒤 다시 눌러주세요.', 'error');
+        }
+      }
+
+      startVideoExportBtn.addEventListener('click', startSubtitledVideoExport);
+
+      cancelVideoExportBtn.addEventListener('click', () => {
+        if (!state.isExporting) return;
+        state.exportCancelled = true;
+        sourceVideo.pause();
+        if (state.mediaRecorder && state.mediaRecorder.state === 'recording') {
+          state.mediaRecorder.stop();
+        }
+      });
+
+      // 완성 동영상 파일 다운로드
+      downloadExportedVideoBtn.addEventListener('click', () => {
+        if (!state.exportedUrl || !state.exportedBlob) {
+          showToast('먼저 동영상을 내보내 주세요.', 'warn');
+          return;
+        }
+        const filename = `${getCleanBaseFilename()}_subtitled.${state.outputExt}`;
+        const a = document.createElement('a');
+        a.href = state.exportedUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast(`'${filename}' 저장을 시작했습니다.`, 'success');
+      });
+
+      // 완성 동영상 모바일 공유 시트 열기 (iPhone 사진첩/파일 앱 저장용)
+      shareExportedVideoBtn.addEventListener('click', async () => {
+        if (!state.exportedBlob) {
+          showToast('먼저 동영상을 내보내 주세요.', 'warn');
+          return;
+        }
+        const filename = `${getCleanBaseFilename()}_subtitled.${state.outputExt}`;
+        try {
+          const file = new File([state.exportedBlob], filename, { type: state.exportedBlob.type || 'video/mp4' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: filename });
+            showToast('공유 시트에서 [비디오 저장] 또는 [파일에 저장]을 선택하세요.', 'success');
+            return;
+          }
+          showToast('현재 브라우저는 동영상 파일 공유 시트를 지원하지 않습니다. 왼쪽 [완성 동영상 저장하기]를 눌러주세요.', 'warn');
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          showToast('[완성 동영상 저장하기] 버튼을 이용해 주세요.', 'warn');
+        }
+      });
+
+      // --- 초기화 실행 ---
+      detectSupportedMimeType();
       updateCharCount();
+      syncStyleControlsFromState();
+      drawCanvasFrame();
     })();
   </script>
 </body>
