@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SubCraft AI · 자동 자막 스튜디오 (v2.9.2)</title>
+  <title>SubCraft AI · 자동 자막 스튜디오 (v2.9.3)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -67,7 +67,7 @@
       <div class="flex flex-wrap items-center gap-2">
         <span class="text-sm sm:text-base font-extrabold text-white">SubCraft AI</span>
         <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/40">
-          v2.9.2 · 환각 차단 &amp; 40자 기본
+          v2.9.3 · 초반 누락 복구 &amp; 40자 기본
         </span>
       </div>
       <div id="fileBadge" class="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-studio-bg border border-studio-border text-xs text-gray-300 max-w-[260px]">
@@ -1750,48 +1750,78 @@
         return t;
       }
 
-      function purifyWhisperSubtitles(subs, mono16k, sampleRate) {
-        const sr = sampleRate || 16000;
-        if (!subs || !subs.length) return [];
-
-        // 오디오 전체의 적응형 음성 에너지 바닥값(speech floor) 계산
-        let speechFloor = 0.0045;
-        if (mono16k && mono16k.length >= sr) {
-          const step = Math.floor(sr * 0.1);
-          const energies = [];
-          for (let i = 0; i + step <= mono16k.length; i += step) {
-            energies.push(calcChunkRms(mono16k.subarray(i, i + step)));
-          }
-          energies.sort((a, b) => a - b);
-          const p20 = energies[Math.floor(energies.length * 0.2)] || 0;
-          const p50 = energies[Math.floor(energies.length * 0.5)] || 0;
-          speechFloor = Math.max(0.0045, Math.min(0.015, p20 * 1.8, p50 * 0.75));
+      // 구간별 자동 음량 정규화 (조용한 초반부도 또렷하게 증폭, 최대 8배, 0.98 소프트 클리핑)
+      function normalizeAudioSlice(pcm, startSec, endSec) {
+        const i0 = Math.max(0, Math.floor(startSec * 16000));
+        const i1 = Math.min(pcm.length, Math.ceil(endSec * 16000));
+        const sub = pcm.slice(i0, i1);
+        let peak = 0, sq = 0;
+        for (let i = 0; i < sub.length; i++) {
+          const a = Math.abs(sub[i]);
+          if (a > peak) peak = a;
+          sq += sub[i] * sub[i];
         }
+        const rms = Math.sqrt(sq / Math.max(1, sub.length));
+        const silent = peak < 0.0025 && rms < 0.0004;
+        if (!silent && peak > 0.0005) {
+          const gain = Math.min(8.0, Math.max(1.0, 0.85 / peak));
+          if (gain > 1.02) {
+            for (let i = 0; i < sub.length; i++) {
+              const v = sub[i] * gain;
+              sub[i] = Math.abs(v) > 0.98 ? Math.sign(v) * 0.98 : v;
+            }
+          }
+        }
+        return { samples: sub, peak, rms, silent };
+      }
 
-        const knownNoiseRe = /^(?:[\[(]\s*(?:놀람|음악|박수|웃음|배경음|환호|한숨|기침|침묵|무음|music|applause|laughter)\s*[\])]|시청\s*해\s*주셔서\s*감사합니다\.?|구독과\s*좋아요.*|MBC\s*뉴스.*|고맙습니다\.?)$/i;
+      // 0.0초부터 영상 끝까지 VAD 스킵 없이 ~15초(12~16초) 단위 저에너지 골짜기 분할
+      function buildFullTimelineWindows(pcm) {
+        const sr = 16000;
+        const totalSec = pcm.length / sr;
+        if (totalSec <= 0.1) return [];
+        const windows = [];
+        let cur = 0;
+        while (cur < totalSec - 0.1) {
+          if (totalSec - cur <= 16.0) {
+            windows.push({ start: +cur.toFixed(2), end: +totalSec.toFixed(2) });
+            break;
+          }
+          const searchStart = Math.floor((cur + 12.0) * sr);
+          const searchEnd = Math.min(pcm.length - 1, Math.floor((cur + 16.0) * sr));
+          const step = 1600; // 0.1초 단위 탐색
+          let bestIdx = Math.floor((cur + 15.0) * sr);
+          let bestEnergy = Infinity;
+          for (let p = searchStart; p + step <= searchEnd; p += step) {
+            const e = calcChunkRms(pcm.subarray(p, p + step));
+            if (e < bestEnergy) { bestEnergy = e; bestIdx = p + Math.floor(step / 2); }
+          }
+          const nextEnd = Math.min(totalSec, bestIdx / sr);
+          windows.push({ start: +cur.toFixed(2), end: +nextEnd.toFixed(2) });
+          cur = nextEnd;
+        }
+        return windows;
+      }
 
-        // 1단계: 단일 자막 내부 반복, 잡음 태그, 저에너지 구간 제거
+      // 단일 윈도우용 정밀 환각 필터 (전역 RMS 삭제 없이 명백한 잡음 태그/반복 루프만 제거)
+      function purifyWhisperWindow(subs) {
+        if (!subs || !subs.length) return { valid: [], strippedCount: 0 };
+        const knownNoiseRe = /^(?:[\[(]\s*(?:놀람|음악|박수|웃음|배경음|환호|한숨|기침|침묵|무음|music|applause|laughter)\s*[\])]|시청\s*해\s*주셔서\s*감사합니다\.?|구독과\s*좋아요.*|MBC\s*뉴스.*)$/i;
         const stage1 = [];
+        let strippedCount = 0;
+
         for (let i = 0; i < subs.length; i++) {
           const s = subs[i];
           const cleaned = cleanWhisperHallucination(s.text);
-          if (!cleaned) continue;
-
-          let rms = 0.05;
-          if (mono16k && mono16k.length) {
-            const i0 = Math.max(0, Math.floor(s.start * sr));
-            const i1 = Math.min(mono16k.length, Math.ceil(s.end * sr));
-            if (i1 > i0) rms = calcChunkRms(mono16k.subarray(i0, i1));
+          if (!cleaned || knownNoiseRe.test(cleaned)) {
+            strippedCount++;
+            continue;
           }
-
-          if (rms < speechFloor) continue;
-          if (knownNoiseRe.test(cleaned) && rms < speechFloor * 2.5) continue;
-
           stage1.push({ ...s, text: cleaned });
         }
 
-        // 2단계: 연속 자막 루프(2개 이상 연속으로 85% 이상 유사한 문장 반복) 감지 및 제거
-        const stage2 = [];
+        // 3회 이상 연속으로 동일/유사 문장이 반복되는 환각 루프만 제거 (단발성 "네." 등은 보존)
+        const valid = [];
         let i = 0;
         while (i < stage1.length) {
           let j = i + 1;
@@ -1799,42 +1829,36 @@
             j++;
           }
           const runLen = j - i;
-          if (runLen >= 2) {
-            // Whisper가 1~2초 간격으로 동일 문구를 반복 생성한 환각 루프 전체 폐기
+          if (runLen >= 3) {
+            strippedCount += runLen;
             i = j;
           } else {
-            stage2.push(stage1[i]);
-            i++;
+            for (let k = i; k < j; k++) valid.push(stage1[k]);
+            i = j;
           }
         }
-        return stage2;
+        return { valid, strippedCount };
       }
 
-      function buildVadSpeechWindows(pcm, maxWinSec) {
-        const totalSec = pcm.length / 16000;
-        const utts = detectSpeechUtterances(pcm);
-        if (!utts.length) return [];
-
-        const pad = 0.15;
-        const windows = [];
-        let curStart = Math.max(0, utts[0].start - pad);
-        let curEnd = Math.min(totalSec, utts[0].end + pad);
-
-        for (let i = 1; i < utts.length; i++) {
-          const uStart = Math.max(0, utts[i].start - pad);
-          const uEnd = Math.min(totalSec, utts[i].end + pad);
-          const gap = uStart - curEnd;
-          // 1.8초 이내 간격이고 합쳐서 maxWinSec(24초) 이하이면 하나의 음성 윈도우로 묶음
-          if (gap <= 1.8 && (uEnd - curStart) <= maxWinSec) {
-            curEnd = Math.max(curEnd, uEnd);
-          } else {
-            windows.push({ start: +curStart.toFixed(2), end: +curEnd.toFixed(2) });
-            curStart = uStart;
-            curEnd = uEnd;
-          }
+      async function runWhisperOnSlice(pipe, samples, offsetSec, winDur, opts) {
+        const res = await pipe(samples, opts);
+        const raw = [];
+        let lastEnd = 0;
+        const chunks = Array.isArray(res.chunks) ? res.chunks : [];
+        if (chunks.length) {
+          chunks.forEach((c) => {
+            const t = String(c.text || '').replace(/\s+/g, ' ').trim();
+            if (!t) return;
+            const a = (c.timestamp && typeof c.timestamp[0] === 'number') ? Math.max(0, c.timestamp[0]) : lastEnd;
+            const b = (c.timestamp && typeof c.timestamp[1] === 'number' && c.timestamp[1] > a) ? Math.min(winDur, c.timestamp[1]) : winDur;
+            lastEnd = b;
+            raw.push({ id: uid(), start: +(offsetSec + a).toFixed(2), end: +(offsetSec + Math.max(a + 0.3, b)).toFixed(2), text: t });
+          });
+        } else {
+          const t = String(res.text || '').replace(/\s+/g, ' ').trim();
+          if (t) raw.push({ id: uid(), start: +offsetSec.toFixed(2), end: +(offsetSec + winDur).toFixed(2), text: t });
         }
-        windows.push({ start: +curStart.toFixed(2), end: +curEnd.toFixed(2) });
-        return windows;
+        return raw;
       }
 
       async function transcribeWithWhisper(pcm, langMode, forHybrid, onProg) {
@@ -1870,45 +1894,53 @@
         const pipe = state.whisperPipes[pipeKey];
         const out = [];
         const srcLang = langMode === 'en_transcribe' ? 'english' : (langMode === 'auto_transcribe' || langMode === 'any_to_ko' ? null : 'korean');
+        const baseOpts = {
+          task: (!forHybrid && langMode === 'ko_to_en') ? 'translate' : 'transcribe',
+          return_timestamps: true,
+          condition_on_previous_text: false
+        };
+        if (srcLang) baseOpts.language = srcLang;
 
-        // VAD로 실제 말소리 구간만 추출해 <= 24초 윈도우로 묶어 전달 (초반 무음/잡음 환각 원천 차단)
-        onProg('음향 파형(VAD)으로 실제 말소리 구간 필터링 중...', 28);
-        const speechWins = buildVadSpeechWindows(pcm, 24);
-        if (!speechWins.length) return [];
+        // 0.0초부터 영상 끝까지 ~15초 단위로 빈틈없이 분할 (초반 누락 원천 차단)
+        const windows = buildFullTimelineWindows(pcm);
+        if (!windows.length) return [];
 
-        for (let w = 0; w < speechWins.length; w++) {
-          const win = speechWins[w];
+        for (let w = 0; w < windows.length; w++) {
+          const win = windows[w];
           const s0 = win.start;
           const s1 = win.end;
-          const sl = sliceNormalizedPcm(pcm, s0, s1);
-          if (sl.silent || s1 - s0 < 0.25 || calcChunkRms(sl.samples) < 0.004) continue;
-
-          onProg(`Whisper VAD 음성 인식 중 (${w + 1}/${speechWins.length} 구간 · ${useWebGpu ? 'WebGPU' : 'WASM'})`, 30 + (w / speechWins.length) * 50);
-          const opts = {
-            task: (!forHybrid && langMode === 'ko_to_en') ? 'translate' : 'transcribe',
-            return_timestamps: true,
-            condition_on_previous_text: false,
-            compression_ratio_threshold: 2.0,
-            no_speech_threshold: 0.6
-          };
-          if (srcLang) opts.language = srcLang;
-
-          const res = await pipe(sl.samples, opts);
           const winDur = s1 - s0;
-          let lastEnd = 0;
-          const chunks = Array.isArray(res.chunks) ? res.chunks : [];
-          if (chunks.length) {
-            chunks.forEach((c) => {
-              const t = cleanWhisperHallucination(c.text);
-              if (!t) return;
-              const a = (c.timestamp && typeof c.timestamp[0] === 'number') ? Math.max(0, c.timestamp[0]) : lastEnd;
-              const b = (c.timestamp && typeof c.timestamp[1] === 'number' && c.timestamp[1] > a) ? Math.min(winDur, c.timestamp[1]) : winDur;
-              lastEnd = b;
-              out.push({ id: uid(), start: +(s0 + a).toFixed(2), end: +(s0 + Math.max(a + 0.3, b)).toFixed(2), text: t });
-            });
+          const sl = normalizeAudioSlice(pcm, s0, s1);
+          if (sl.silent || winDur < 0.25) continue;
+
+          onProg(`로컬 AI 구간 ${w + 1}/${windows.length} 분석 중 (${useWebGpu ? 'WebGPU' : 'WASM'})`, 30 + (w / windows.length) * 52);
+          const rawSubs = await runWhisperOnSlice(pipe, sl.samples, s0, winDur, baseOpts);
+          const { valid, strippedCount } = purifyWhisperWindow(rawSubs);
+
+          const coveredSec = valid.reduce((acc, s) => acc + Math.max(0, s.end - s.start), 0);
+          const needRecovery = winDur >= 6.0 && sl.peak >= 0.012 && (
+            valid.length === 0 || (strippedCount > 0 && coveredSec < winDur * 0.2)
+          );
+
+          if (needRecovery) {
+            // 환각 제거 등으로 빈 구간이 생기면 6~8초 소구간으로 쪼개어 1회 복구 재분석
+            const subCount = winDur >= 13.0 ? 3 : 2;
+            const subLen = winDur / subCount;
+            onProg(`로컬 AI 구간 ${w + 1}/${windows.length} 초반/누락 복구 재분석 중...`, 30 + ((w + 0.5) / windows.length) * 52);
+            const recovered = [];
+            for (let k = 0; k < subCount; k++) {
+              const rs0 = s0 + k * subLen;
+              const rs1 = k === subCount - 1 ? s1 : s0 + (k + 1) * subLen;
+              const rsl = normalizeAudioSlice(pcm, rs0, rs1);
+              if (rsl.silent) continue;
+              const rRaw = await runWhisperOnSlice(pipe, rsl.samples, rs0, rs1 - rs0, baseOpts);
+              const rClean = purifyWhisperWindow(rRaw).valid;
+              recovered.push(...rClean);
+            }
+            if (recovered.length >= valid.length) out.push(...recovered);
+            else out.push(...valid);
           } else {
-            const t = cleanWhisperHallucination(res.text);
-            if (t) out.push({ id: uid(), start: +s0.toFixed(2), end: +s1.toFixed(2), text: t });
+            out.push(...valid);
           }
         }
         return out;
@@ -1963,9 +1995,9 @@
         const styleMode = $('cutStyle').value;
 
         let segs = await transcribeWithWhisper(pcm, langMode, isHybrid, onProg);
-        // 1단계 환각·반복·무음 구간 정화 (로컬 & 하이브리드 공통, Gemini 전달 전 필수 실행)
-        segs = purifyWhisperSubtitles(segs, pcm, 16000);
-        $('vadCountText').textContent = `Whisper 정화 구간 ${segs.length}개`;
+        // 구간 간 경계에서 남은 3회 이상 반복 루프만 최종 정리 (전역 RMS 삭제 없음)
+        segs = purifyWhisperWindow(segs).valid;
+        $('vadCountText').textContent = `Whisper 인식 구간 ${segs.length}개`;
 
         if (isHybrid) {
           segs = await polishSubsWithGemini(segs, langMode, onProg);
