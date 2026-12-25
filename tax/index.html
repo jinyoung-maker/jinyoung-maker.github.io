@@ -1,1 +1,1592 @@
-/
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>세무·회계 올인원 계산기 | Tax & Accounting Pro</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Pretendard & Inter Fonts -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Pretendard', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#102a43',
+                            900: '#0a1929',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            font-family: 'Pretendard', 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- ========================================== -->
+    <!-- Top Header                                 -->
+    <!-- ========================================== -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <!-- Brand -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <div class="truncate">
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight leading-tight truncate">세무·회계 올인원 계산기</h1>
+                    <p class="text-[11px] sm:text-xs text-slate-500 font-medium hidden sm:block">2026년 한국 세법 기준 · 실시간 자동 산출</p>
+                </div>
+            </div>
+
+            <!-- Right Controls -->
+            <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <!-- Global 10-won Truncation Toggle -->
+                <label class="flex items-center gap-2 cursor-pointer bg-slate-100 hover:bg-slate-200/70 transition-colors px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200/80">
+                    <div class="relative inline-flex items-center">
+                        <input type="checkbox" id="globalTrunc10" class="sr-only peer" checked onchange="recalculateAll()">
+                        <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
+                    </div>
+                    <span class="text-[11px] sm:text-xs font-semibold text-slate-700 whitespace-nowrap">국세 10원 미만 절사</span>
+                </label>
+
+                <!-- History Drawer Toggle Button -->
+                <button type="button" onclick="toggleHistoryDrawer(true)" class="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors shadow-sm">
+                    <svg class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <span class="hidden sm:inline">계산 기록</span>
+                    <span id="historyBadgeCount" class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold bg-indigo-500 text-white">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- Tab Navigation Bar                         -->
+    <!-- ========================================== -->
+    <nav class="sticky top-16 z-20 bg-white border-b border-slate-200 shadow-sm/50 overflow-x-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-1.5 py-2.5 min-w-max" id="mainTabNav">
+            <button type="button" data-tab="tab-vat" onclick="switchTab('tab-vat')" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow-sm">
+                1. 부가가치세
+            </button>
+            <button type="button" data-tab="tab-withholding" onclick="switchTab('tab-withholding')" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+                2. 원천징수
+            </button>
+            <button type="button" data-tab="tab-income" onclick="switchTab('tab-income')" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+                3. 종합소득세·법인세
+            </button>
+            <button type="button" data-tab="tab-depreciation" onclick="switchTab('tab-depreciation')" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+                4. 감가상각비
+            </button>
+            <button type="button" data-tab="tab-margin" onclick="switchTab('tab-margin')" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+                5. 마진율·BEP
+            </button>
+        </div>
+    </nav>
+
+    <!-- ========================================== -->
+    <!-- Main Workspace                             -->
+    <!-- ========================================== -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- ======================================================== -->
+        <!-- TAB 1: 부가가치세 (tab-vat)                               -->
+        <!-- ======================================================== -->
+        <section id="tab-vat" class="tab-panel space-y-5">
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <div>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 mb-1">VAT</span>
+                        <h2 class="text-xl font-bold text-slate-900">부가가치세 계산기</h2>
+                    </div>
+                    <!-- Inclusive / Exclusive Mode Switch -->
+                    <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200/70">
+                        <button type="button" id="vatModeInc" onclick="setVatMode('inclusive')" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all bg-white text-indigo-700 shadow-sm">공급대가(포함) → 역산</button>
+                        <button type="button" id="vatModeExc" onclick="setVatMode('exclusive')" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-600 hover:text-slate-900">공급가액(별도) → 정산</button>
+                    </div>
+                </div>
+
+                <!-- Options -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">과세유형 및 세율</label>
+                        <select id="vatRate" onchange="calcVAT()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none">
+                            <option value="10" selected>일반과세자 (10%)</option>
+                            <option value="1.5">간이과세자 - 부가가치율 15% (실효 1.5%)</option>
+                            <option value="2">간이과세자 - 부가가치율 20% (실효 2.0%)</option>
+                            <option value="3">간이과세자 - 부가가치율 30% (실효 3.0%)</option>
+                            <option value="4">간이과세자 - 부가가치율 40% (실효 4.0%)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">단수 처리 기준</label>
+                        <select id="vatRound" onchange="calcVAT()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none">
+                            <option value="round" selected>반올림 (일반 세금계산서)</option>
+                            <option value="floor">원 미만 절사</option>
+                            <option value="floor10">10원 미만 절사 (국세 실무)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Amount Input -->
+                <div class="mb-6">
+                    <label id="vatAmountLabel" class="block text-xs font-semibold text-slate-600 mb-1.5">공급대가 (부가세 포함 금액)</label>
+                    <div class="relative">
+                        <input type="text" id="vatAmount" value="1,100,000" inputmode="numeric"
+                            oninput="handleCurrencyInput(this, 'vatAmountKor', calcVAT)"
+                            class="w-full rounded-xl border border-slate-300 bg-white pl-4 pr-12 py-3.5 text-xl font-bold text-slate-900 tabular-nums focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none"
+                            placeholder="금액을 입력하세요">
+                        <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400">원</span>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
+                        <p id="vatAmountKor" class="text-xs font-medium text-indigo-600 min-h-[1rem]">일백일십만 원</p>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="addQuickAmount('vatAmount', 100000, 'vatAmountKor', calcVAT)" class="px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg">+10만</button>
+                            <button type="button" onclick="addQuickAmount('vatAmount', 1000000, 'vatAmountKor', calcVAT)" class="px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg">+100만</button>
+                            <button type="button" onclick="addQuickAmount('vatAmount', 10000000, 'vatAmountKor', calcVAT)" class="px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg">+1,000만</button>
+                            <button type="button" onclick="resetAmount('vatAmount', 'vatAmountKor', calcVAT)" class="px-2.5 py-1 text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg">초기화</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+                    <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/80">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-semibold text-slate-500">공급가액</span>
+                            <button type="button" onclick="copyValue('vatResSupply')" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2 py-0.5 rounded-md">복사</button>
+                        </div>
+                        <div class="text-lg font-bold text-slate-900 tabular-nums"><span id="vatResSupply">1,000,000</span><span class="text-xs font-medium text-slate-500 ml-0.5">원</span></div>
+                    </div>
+                    <div class="bg-indigo-50/70 rounded-xl p-4 border border-indigo-200/80">
+                        <div class="flex items-center justify-between mb-1">
+                            <span id="vatTaxTitle" class="text-xs font-semibold text-indigo-700">부가가치세 (VAT)</span>
+                            <button type="button" onclick="copyValue('vatResTax')" class="text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 bg-white/80 hover:bg-white px-2 py-0.5 rounded-md">복사</button>
+                        </div>
+                        <div class="text-lg font-bold text-indigo-700 tabular-nums"><span id="vatResTax">100,000</span><span class="text-xs font-medium text-indigo-600 ml-0.5">원</span></div>
+                    </div>
+                    <div class="bg-slate-900 rounded-xl p-4 text-white">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-medium text-slate-300">합계금액 (공급대가)</span>
+                            <button type="button" onclick="copyValue('vatResTotal')" class="text-[11px] font-semibold text-white bg-white/15 hover:bg-white/25 px-2 py-0.5 rounded-md">복사</button>
+                        </div>
+                        <div class="text-lg font-bold tabular-nums"><span id="vatResTotal">1,100,000</span><span class="text-xs font-normal text-slate-300 ml-0.5">원</span></div>
+                    </div>
+                </div>
+
+                <!-- Disclaimer & Save Action -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                    <p class="flex items-center gap-1.5 text-[11px] text-slate-400">
+                        <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <span>※ 2026년 세법 기준 단순 추정치이며 개별 공제·감면·특례는 반영되지 않았습니다. 참고용으로만 활용해 주세요.</span>
+                    </p>
+                    <button type="button" onclick="saveCurrentToHistory('vat')" class="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition-colors shadow-sm shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                        계산 기록 저장
+                    </button>
+                </div>
+            </div>
+
+            <!-- Formula Box -->
+            <div class="bg-slate-100/80 rounded-2xl border border-slate-200/80 p-4 text-xs text-slate-600 space-y-1.5">
+                <div class="font-bold text-slate-800">산출 공식</div>
+                <p id="vatFormulaText" class="font-mono text-[11px] bg-white px-3 py-2 rounded-lg border border-slate-200 text-slate-700"></p>
+            </div>
+        </section>
+
+        <!-- ======================================================== -->
+        <!-- TAB 2: 원천징수 (tab-withholding)                         -->
+        <!-- ======================================================== -->
+        <section id="tab-withholding" class="tab-panel hidden space-y-5">
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 sm:p-6">
+                <div class="mb-5">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 mb-1">Withholding Tax</span>
+                    <h2 class="text-xl font-bold text-slate-900">원천징수 계산기</h2>
+                </div>
+
+                <!-- Income Type Sub-tabs -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200/70 mb-5">
+                    <button type="button" id="whTab-biz" onclick="setWhTab('biz')" class="wh-tab px-3 py-2 text-xs font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition-all">사업소득 (3.3%)</button>
+                    <button type="button" id="whTab-other" onclick="setWhTab('other')" class="wh-tab px-3 py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all">기타소득 (8.8%/22%)</button>
+                    <button type="button" id="whTab-daily" onclick="setWhTab('daily')" class="wh-tab px-3 py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all">일용근로소득</button>
+                    <button type="button" id="whTab-fin" onclick="setWhTab('fin')" class="wh-tab px-3 py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all">이자·배당 (15.4%)</button>
+                </div>
+
+                <!-- Mode Switch & Other Expense Option -->
+                <div id="whModeWrapper" class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200/70">
+                        <button type="button" id="whModeGross" onclick="setWhMode('gross')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition-all">세전 지급총액 기준</button>
+                        <button type="button" id="whModeNet" onclick="setWhMode('net')" class="px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all">세후 실수령액 역산</button>
+                    </div>
+
+                    <div id="whOtherExpenseWrap" class="hidden flex items-center gap-2">
+                        <span class="text-xs font-semibold text-slate-600">필요경비:</span>
+                        <select id="whOtherRate" onchange="calcWithholding()" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800 outline-none focus:border-indigo-500">
+                            <option value="60" selected>60% 인정 (실효 8.8%)</option>
+                            <option value="0">0% 미인정 (22%)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Standard Input (Biz / Other / Fin) -->
+                <div id="whStandardInputs" class="mb-6">
+                    <label id="whAmountLabel" class="block text-xs font-semibold text-slate-600 mb-1.5">세전 지급총액</label>
+                    <div class="relative">
+                        <input type="text" id="whAmount" value="3,000,000" inputmode="numeric"
+                            oninput="handleCurrencyInput(this, 'whAmountKor', calcWithholding)"
+                            class="w-full rounded-xl border border-slate-300 bg-white pl-4 pr-12 py-3.5 text-xl font-bold text-slate-900 tabular-nums focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none">
+                        <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400">원</span>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
+                        <p id="whAmountKor" class="text-xs font-medium text-indigo-600 min-h-[1rem]">삼백만 원</p>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="addQuickAmount('whAmount', 100000, 'whAmountKor', calcWithholding)" class="px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg">+10만</button>
+                            <button type="button" onclick="addQuickAmount('whAmount', 1000000, 'whAmountKor', calcWithholding)" class="px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg">+100만</button>
+                            <button type="button" onclick="addQuickAmount('whAmount', 10000000, 'whAmountKor', calcWithholding)" class="px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg">+1,000만</button>
+                            <button type="button" onclick="resetAmount('whAmount', 'whAmountKor', calcWithholding)" class="px-2.5 py-1 text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg">초기화</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Daily Worker Input -->
+                <div id="whDailyInputs" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">1일 급여 (일당)</label>
+                        <div class="relative">
+                            <input type="text" id="whDailyWage" value="200,000" inputmode="numeric"
+                                oninput="handleCurrencyInput(this, 'whDailyWageKor', calcWithholding)"
+                                class="w-full rounded-xl border border-slate-300 bg-white pl-4 pr-10 py-3 text-lg font-bold text-slate-900 tabular-nums focus:border-indigo-500 outline-none">
+                            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">원</span>
+                        </div>
+                        <p id="whDailyWageKor" class="text-xs font-medium text-indigo-600 mt-1">이십만 원</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">근무일수</label>
+                        <div class="relative">
+                            <input type="number" id="whDailyDays" value="10" min="1" max="365" oninput="calcWithholding()"
+                                class="w-full rounded-xl border border-slate-300 bg-white pl-4 pr-10 py-3 text-lg font-bold text-slate-900 tabular-nums focus:border-indigo-500 outline-none">
+                            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">일</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Special Tax Exemption Badge -->
+                <div id="whSpecialBadge" class="hidden mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-2.5 text-emerald-800 text-xs font-semibold">
+                    <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span id="whSpecialBadgeText"></span>
+                </div>
+
+                <!-- Results -->
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-5">
+                    <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-semibold text-slate-500">지급총액</span>
+                            <button type="button" onclick="copyValue('whResGross')" class="text-[10px] font-semibold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">복사</button>
+                        </div>
+                        <div class="text-sm sm:text-base font-bold text-slate-900 tabular-nums"><span id="whResGross">0</span>원</div>
+                    </div>
+                    <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-semibold text-slate-500">소득세(국세)</span>
+                            <button type="button" onclick="copyValue('whResIncTax')" class="text-[10px] font-semibold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">복사</button>
+                        </div>
+                        <div class="text-sm sm:text-base font-bold text-rose-600 tabular-nums"><span id="whResIncTax">0</span>원</div>
+                    </div>
+                    <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-semibold text-slate-500">지방소득세</span>
+                            <button type="button" onclick="copyValue('whResLocTax')" class="text-[10px] font-semibold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">복사</button>
+                        </div>
+                        <div class="text-sm sm:text-base font-bold text-rose-600 tabular-nums"><span id="whResLocTax">0</span>원</div>
+                    </div>
+                    <div class="bg-rose-50/70 rounded-xl p-3.5 border border-rose-200/80">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-semibold text-rose-700">원천징수 합계</span>
+                            <button type="button" onclick="copyValue('whResTotalTax')" class="text-[10px] font-semibold text-rose-700 bg-white/80 px-1.5 py-0.5 rounded">복사</button>
+                        </div>
+                        <div class="text-sm sm:text-base font-bold text-rose-700 tabular-nums"><span id="whResTotalTax">0</span>원</div>
+                    </div>
+                    <div class="col-span-2 sm:col-span-1 bg-slate-900 rounded-xl p-3.5 text-white">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-medium text-slate-300">실수령액</span>
+                            <button type="button" onclick="copyValue('whResNet')" class="text-[10px] font-semibold text-white bg-white/15 px-1.5 py-0.5 rounded">복사</button>
+                        </div>
+                        <div class="text-sm sm:text-base font-bold tabular-nums"><span id="whResNet">0</span>원</div>
+                    </div>
+                </div>
+
+                <!-- Disclaimer & Save Action -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                    <p class="flex items-center gap-1.5 text-[11px] text-slate-400">
+                        <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <span>※ 2026년 세법 기준 단순 추정치이며 개별 공제·감면·특례는 반영되지 않았습니다. 참고용으로만 활용해 주세요.</span>
+                    </p>
+                    <button type="button" onclick="saveCurrentToHistory('withholding')" class="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition-colors shadow-sm shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                        계산 기록 저장
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================== -->
+        <!-- TAB 3: 종합소득세·법인세 (tab-income)                      -->
+        <!-- ======================================================== -->
+        <section id="tab-income" class="tab-panel hidden space-y-5">
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <div>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 mb-1">Income & Corporate Tax</span>
+                        <h2 class="text-xl font-bold text-slate-900">종합소득세 · 법인세 계산기</h2>
+                    </div>
+                    <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200/70">
+                        <button type="button" id="incTabPersonal" onclick="setIncType('personal')" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition-all">종합소득세</button>
+                        <button type="button" id="incTabCorp" onclick="setIncType('corp')" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all">법인세</button>
+                    </div>
+                </div>
+
+                <!-- Tax Base Input -->
+                <div class="mb-6">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">과세표준 금액</label>
+                    <div class="relative">
+                        <input type="text" id="incBase" value="60,000,000" inputmode="numeric"
+                            oninput="handleCurrencyInput(this, 'incBaseKor', calcIncomeTax)"
+                            class="w-full rounded-xl border border-slate-300 bg-white pl-4 pr-12 py-3.5 text-xl font-bold text-slate-900 tabular-nums focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none">
+                        <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400">원</span>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
+                        <p id="incBaseKor" class="text-xs font-medium text-indigo-600 min-h-[1rem]">육천만 원</p>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="addQuickAmount('incBase', 100000, 'incBaseKor', calcIncomeTax)" class="px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg">+10만</button>
+                            <button type="button" onclick="addQuickAmount('incBase', 1000000, 'incBaseKor', calcIncomeTax)" class="px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg">+100만</button>
+                            <button type="button" onclick="addQuickAmount('incBase', 10000000, 'incBaseKor', calcIncomeTax)" class="px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg">+1,000만</button>
+                            <button type="button" onclick="resetAmount('incBase', 'incBaseKor', calcIncomeTax)" class="px-2.5 py-1 text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg">초기화</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Summary Cards -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+                    <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+                        <span class="text-[11px] font-semibold text-slate-500 block mb-1">한계세율 / 실효세율</span>
+                        <div class="text-lg font-bold text-indigo-700 tabular-nums"><span id="incResRate">24</span>% <span class="text-xs font-medium text-slate-500">/ <span id="incResEffRate">0.0</span>%</span></div>
+                    </div>
+                    <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-semibold text-slate-500">산출세액(국세)</span>
+                            <button type="button" onclick="copyValue('incResNat')" class="text-[10px] font-semibold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">복사</button>
+                        </div>
+                        <div class="text-base font-bold text-slate-900 tabular-nums"><span id="incResNat">0</span>원</div>
+                    </div>
+                    <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-semibold text-slate-500">지방소득세(10%)</span>
+                            <button type="button" onclick="copyValue('incResLoc')" class="text-[10px] font-semibold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">복사</button>
+                        </div>
+                        <div class="text-base font-bold text-slate-900 tabular-nums"><span id="incResLoc">0</span>원</div>
+                    </div>
+                    <div class="bg-slate-900 rounded-xl p-3.5 text-white">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-medium text-slate-300">총 납부예상세액</span>
+                            <button type="button" onclick="copyValue('incResTotal')" class="text-[10px] font-semibold text-white bg-white/15 px-1.5 py-0.5 rounded">복사</button>
+                        </div>
+                        <div class="text-base font-bold tabular-nums"><span id="incResTotal">0</span>원</div>
+                    </div>
+                </div>
+
+                <!-- 2026 Progressive Tax Bracket Table -->
+                <div class="mb-5">
+                    <h3 class="text-xs font-bold text-slate-700 mb-2">2026년 과세표준 누진세율 구간표 (현재 구간 강조)</h3>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table class="w-full text-xs text-left">
+                            <thead class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
+                                <tr>
+                                    <th class="px-3.5 py-2.5">과세표준 구간</th>
+                                    <th class="px-3.5 py-2.5 text-right">세율</th>
+                                    <th class="px-3.5 py-2.5 text-right">누진공제액</th>
+                                </tr>
+                            </thead>
+                            <tbody id="incBracketBody" class="divide-y divide-slate-100 tabular-nums bg-white">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Disclaimer & Save Action -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                    <p class="flex items-center gap-1.5 text-[11px] text-slate-400">
+                        <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <span>※ 2026년 세법 기준 단순 추정치이며 개별 공제·감면·특례는 반영되지 않았습니다. 참고용으로만 활용해 주세요.</span>
+                    </p>
+                    <button type="button" onclick="saveCurrentToHistory('income')" class="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition-colors shadow-sm shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                        계산 기록 저장
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================== -->
+        <!-- TAB 4: 감가상각비 (tab-depreciation)                       -->
+        <!-- ======================================================== -->
+        <section id="tab-depreciation" class="tab-panel hidden space-y-5">
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <div>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 mb-1">Depreciation</span>
+                        <h2 class="text-xl font-bold text-slate-900">감가상각비 계산기</h2>
+                    </div>
+                    <!-- Straight-Line / Declining-Balance Switch -->
+                    <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200/70">
+                        <button type="button" id="depMethodSL" onclick="setDepMethod('straight')" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition-all">정액법</button>
+                        <button type="button" id="depMethodDB" onclick="setDepMethod('declining')" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all">정률법</button>
+                    </div>
+                </div>
+
+                <!-- Asset Type Presets -->
+                <div class="mb-5">
+                    <label class="block text-xs font-semibold text-slate-600 mb-2">자산 유형 빠른 선택 (법인세법 표준 내용연수)</label>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="applyDepPreset(5, 'declining')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200/70 transition-colors">비품·PC (5년)</button>
+                        <button type="button" onclick="applyDepPreset(5, 'straight')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200/70 transition-colors">차량운반구 (5년)</button>
+                        <button type="button" onclick="applyDepPreset(8, 'declining')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200/70 transition-colors">기계장치 (8년)</button>
+                        <button type="button" onclick="applyDepPreset(20, 'straight')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200/70 transition-colors">구축물 (20년)</button>
+                        <button type="button" onclick="applyDepPreset(40, 'straight')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200/70 transition-colors">건물 (40년)</button>
+                    </div>
+                </div>
+
+                <!-- Acquisition Cost Input -->
+                <div class="mb-5">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">취득가액</label>
+                    <div class="relative">
+                        <input type="text" id="depCost" value="10,000,000" inputmode="numeric"
+                            oninput="handleCurrencyInput(this, 'depCostKor', calcDep)"
+                            class="w-full rounded-xl border border-slate-300 bg-white pl-4 pr-12 py-3.5 text-xl font-bold text-slate-900 tabular-nums focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none">
+                        <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400">원</span>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
+                        <p id="depCostKor" class="text-xs font-medium text-indigo-600 min-h-[1rem]">일천만 원</p>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="addQuickAmount('depCost', 100000, 'depCostKor', calcDep)" class="px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg">+10만</button>
+                            <button type="button" onclick="addQuickAmount('depCost', 1000000, 'depCostKor', calcDep)" class="px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg">+100만</button>
+                            <button type="button" onclick="addQuickAmount('depCost', 10000000, 'depCostKor', calcDep)" class="px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg">+1,000만</button>
+                            <button type="button" onclick="resetAmount('depCost', 'depCostKor', calcDep)" class="px-2.5 py-1 text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg">초기화</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Parameters Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">내용연수 (년)</label>
+                        <div class="relative">
+                            <input type="number" id="depYears" value="5" min="2" max="60" oninput="calcDep()"
+                                class="w-full rounded-xl border border-slate-300 bg-white pl-4 pr-10 py-2.5 text-base font-bold text-slate-900 tabular-nums focus:border-indigo-500 outline-none">
+                            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">년</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">1차년도 사용개월수 (월할상각)</label>
+                        <select id="depMonths" onchange="calcDep()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-800 outline-none focus:border-indigo-500">
+                            <option value="12" selected>12개월 (1월 취득)</option>
+                            <option value="11">11개월 (2월 취득)</option>
+                            <option value="10">10개월 (3월 취득)</option>
+                            <option value="9">9개월 (4월 취득)</option>
+                            <option value="8">8개월 (5월 취득)</option>
+                            <option value="7">7개월 (6월 취득)</option>
+                            <option value="6">6개월 (7월 취득)</option>
+                            <option value="5">5개월 (8월 취득)</option>
+                            <option value="4">4개월 (9월 취득)</option>
+                            <option value="3">3개월 (10월 취득)</option>
+                            <option value="2">2개월 (11월 취득)</option>
+                            <option value="1">1개월 (12월 취득)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">비망가액 (최종 잔존가액)</label>
+                        <div class="w-full rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2.5 text-sm font-semibold text-slate-600">
+                            1,000원 (법인세법 기준)
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Summary Result Cards -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+                    <div class="bg-indigo-50/80 rounded-xl p-3.5 border border-indigo-200/80">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-semibold text-indigo-700">1차년도 감가상각비</span>
+                            <button type="button" onclick="copyValue('depResFirst')" class="text-[10px] font-semibold text-indigo-700 bg-white/80 px-1.5 py-0.5 rounded">복사</button>
+                        </div>
+                        <div class="text-base sm:text-lg font-bold text-indigo-800 tabular-nums"><span id="depResFirst">0</span>원</div>
+                    </div>
+                    <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-semibold text-slate-500">월 평균 상각비</span>
+                            <button type="button" onclick="copyValue('depResMonthly')" class="text-[10px] font-semibold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">복사</button>
+                        </div>
+                        <div class="text-base sm:text-lg font-bold text-slate-900 tabular-nums"><span id="depResMonthly">0</span>원</div>
+                    </div>
+                    <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+                        <span class="text-[11px] font-semibold text-slate-500 block mb-1">적용 상각률</span>
+                        <div class="text-base sm:text-lg font-bold text-slate-900 tabular-nums"><span id="depResRate">20.0</span>%</div>
+                    </div>
+                    <div class="bg-slate-900 rounded-xl p-3.5 text-white">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-medium text-slate-300">총 상각대상금액</span>
+                            <button type="button" onclick="copyValue('depResTarget')" class="text-[10px] font-semibold text-white bg-white/15 px-1.5 py-0.5 rounded">복사</button>
+                        </div>
+                        <div class="text-base sm:text-lg font-bold tabular-nums"><span id="depResTarget">0</span>원</div>
+                    </div>
+                </div>
+
+                <!-- Yearly Depreciation Schedule Table -->
+                <div class="mb-5">
+                    <h3 class="text-xs font-bold text-slate-700 mb-2">연도별 감가상각 스케줄</h3>
+                    <div class="overflow-x-auto max-h-80 rounded-xl border border-slate-200">
+                        <table class="w-full text-xs text-right">
+                            <thead class="bg-slate-50 text-slate-500 font-semibold sticky top-0 border-b border-slate-200">
+                                <tr>
+                                    <th class="px-3 py-2.5 text-center">연차</th>
+                                    <th class="px-3 py-2.5 text-center">사용개월</th>
+                                    <th class="px-3 py-2.5">기초장부가액</th>
+                                    <th class="px-3 py-2.5 text-indigo-700">당기감가상각비</th>
+                                    <th class="px-3 py-2.5">감가상각누계액</th>
+                                    <th class="px-3 py-2.5">기말장부가액</th>
+                                </tr>
+                            </thead>
+                            <tbody id="depScheduleBody" class="divide-y divide-slate-100 tabular-nums bg-white">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Disclaimer & Save Action -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                    <p class="flex items-center gap-1.5 text-[11px] text-slate-400">
+                        <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <span>※ 2026년 세법 기준 단순 추정치이며 개별 공제·감면·특례는 반영되지 않았습니다. 참고용으로만 활용해 주세요.</span>
+                    </p>
+                    <button type="button" onclick="saveCurrentToHistory('depreciation')" class="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition-colors shadow-sm shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                        계산 기록 저장
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================== -->
+        <!-- TAB 5: 마진율·손익분기점 (tab-margin)                      -->
+        <!-- ======================================================== -->
+        <section id="tab-margin" class="tab-panel hidden space-y-6">
+
+            <!-- (A) 마진율·수익성 계산기 -->
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <div>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-50 text-purple-700 mb-1">Margin & Profitability</span>
+                        <h2 class="text-xl font-bold text-slate-900">A. 마진율 · 수익성 계산기</h2>
+                    </div>
+                    <!-- VAT Included Checkbox -->
+                    <label class="inline-flex items-center gap-2 cursor-pointer bg-slate-100 hover:bg-slate-200/70 px-3 py-1.5 rounded-xl border border-slate-200/80">
+                        <input type="checkbox" id="marginVatInc" checked onchange="calcMargin()" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300">
+                        <span class="text-xs font-semibold text-slate-700">판매가·매입가 부가세(10%) 포함</span>
+                    </label>
+                </div>
+
+                <!-- Margin Inputs -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">판매가</label>
+                        <div class="relative">
+                            <input type="text" id="marginPrice" value="50,000" inputmode="numeric"
+                                oninput="handleCurrencyInput(this, 'marginPriceKor', calcMargin)"
+                                class="w-full rounded-xl border border-slate-300 bg-white pl-3.5 pr-9 py-2.5 text-base font-bold text-slate-900 tabular-nums focus:border-indigo-500 outline-none">
+                            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">원</span>
+                        </div>
+                        <p id="marginPriceKor" class="text-[11px] font-medium text-indigo-600 mt-1">오만 원</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">매입원가</label>
+                        <div class="relative">
+                            <input type="text" id="marginCost" value="22,000" inputmode="numeric"
+                                oninput="handleCurrencyInput(this, 'marginCostKor', calcMargin)"
+                                class="w-full rounded-xl border border-slate-300 bg-white pl-3.5 pr-9 py-2.5 text-base font-bold text-slate-900 tabular-nums focus:border-indigo-500 outline-none">
+                            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">원</span>
+                        </div>
+                        <p id="marginCostKor" class="text-[11px] font-medium text-indigo-600 mt-1">이만이천 원</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">마켓·카드 수수료율</label>
+                        <div class="relative">
+                            <input type="number" id="marginFeeRate" value="5.5" min="0" max="50" step="0.1" oninput="calcMargin()"
+                                class="w-full rounded-xl border border-slate-300 bg-white pl-3.5 pr-9 py-2.5 text-base font-bold text-slate-900 tabular-nums focus:border-indigo-500 outline-none">
+                            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">%</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">기타 변동비 (배송·포장)</label>
+                        <div class="relative">
+                            <input type="text" id="marginExtraCost" value="3,000" inputmode="numeric"
+                                oninput="handleCurrencyInput(this, 'marginExtraKor', calcMargin)"
+                                class="w-full rounded-xl border border-slate-300 bg-white pl-3.5 pr-9 py-2.5 text-base font-bold text-slate-900 tabular-nums focus:border-indigo-500 outline-none">
+                            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">원</span>
+                        </div>
+                        <p id="marginExtraKor" class="text-[11px] font-medium text-indigo-600 mt-1">삼천 원</p>
+                    </div>
+                </div>
+
+                <!-- Margin Results -->
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-5">
+                    <div class="col-span-2 sm:col-span-1 bg-slate-900 rounded-xl p-3.5 text-white">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-medium text-slate-300">개당 순이익</span>
+                            <button type="button" onclick="copyValue('resMarginNet')" class="text-[10px] font-semibold text-white bg-white/15 px-1.5 py-0.5 rounded">복사</button>
+                        </div>
+                        <div class="text-base sm:text-lg font-bold tabular-nums"><span id="resMarginNet">0</span>원</div>
+                    </div>
+                    <div class="bg-indigo-50/80 rounded-xl p-3.5 border border-indigo-200/80">
+                        <span class="text-[11px] font-semibold text-indigo-700 block mb-1">마진율 (매출이익률)</span>
+                        <div class="text-base sm:text-lg font-bold text-indigo-800 tabular-nums"><span id="resMarginRate">0.0</span>%</div>
+                    </div>
+                    <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+                        <span class="text-[11px] font-semibold text-slate-500 block mb-1">마크업률 (원가대비)</span>
+                        <div class="text-base sm:text-lg font-bold text-slate-900 tabular-nums"><span id="resMarkupRate">0.0</span>%</div>
+                    </div>
+                    <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+                        <span class="text-[11px] font-semibold text-slate-500 block mb-1">수수료 금액</span>
+                        <div class="text-base font-bold text-rose-600 tabular-nums"><span id="resMarginFee">0</span>원</div>
+                    </div>
+                    <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+                        <span class="text-[11px] font-semibold text-slate-500 block mb-1">예상 부가세</span>
+                        <div class="text-base font-bold text-amber-600 tabular-nums"><span id="resMarginVat">0</span>원</div>
+                    </div>
+                </div>
+
+                <!-- Cost Breakdown Stacked Horizontal Bar -->
+                <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/80">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2 text-[11px] font-semibold text-slate-600">
+                        <span>판매가 대비 비용 및 순이익 구성 비율</span>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-slate-500 inline-block"></i>원가 <strong id="barPctCost">0%</strong></span>
+                            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></i>수수료·배송 <strong id="barPctFee">0%</strong></span>
+                            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></i>부가세 <strong id="barPctVat">0%</strong></span>
+                            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-indigo-600 inline-block"></i>순이익 <strong id="barPctNet">0%</strong></span>
+                        </div>
+                    </div>
+                    <div class="w-full h-3.5 bg-slate-200 rounded-full overflow-hidden flex">
+                        <div id="barCost" class="bg-slate-500 h-full transition-all duration-300" style="width: 44%"></div>
+                        <div id="barFee" class="bg-rose-500 h-full transition-all duration-300" style="width: 11%"></div>
+                        <div id="barVat" class="bg-amber-400 h-full transition-all duration-300" style="width: 5%"></div>
+                        <div id="barNet" class="bg-indigo-600 h-full transition-all duration-300" style="width: 40%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- (B) 손익분기점 (BEP) 계산기 -->
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 sm:p-6">
+                <div class="mb-5">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 mb-1">Break-Even Point</span>
+                    <h2 class="text-xl font-bold text-slate-900">B. 손익분기점 (BEP) 분석기</h2>
+                </div>
+
+                <!-- BEP Inputs -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">월 고정비 (임대·인건비)</label>
+                        <div class="relative">
+                            <input type="text" id="bepFixed" value="5,000,000" inputmode="numeric"
+                                oninput="handleCurrencyInput(this, 'bepFixedKor', calcBEP)"
+                                class="w-full rounded-xl border border-slate-300 bg-white pl-3.5 pr-9 py-2.5 text-base font-bold text-slate-900 tabular-nums focus:border-indigo-500 outline-none">
+                            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">원</span>
+                        </div>
+                        <p id="bepFixedKor" class="text-[11px] font-medium text-indigo-600 mt-1">오백만 원</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">단위당 판매가</label>
+                        <div class="relative">
+                            <input type="text" id="bepUnitPrice" value="50,000" inputmode="numeric"
+                                oninput="handleCurrencyInput(this, 'bepUnitPriceKor', calcBEP)"
+                                class="w-full rounded-xl border border-slate-300 bg-white pl-3.5 pr-9 py-2.5 text-base font-bold text-slate-900 tabular-nums focus:border-indigo-500 outline-none">
+                            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">원</span>
+                        </div>
+                        <p id="bepUnitPriceKor" class="text-[11px] font-medium text-indigo-600 mt-1">오만 원</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">단위당 변동비</label>
+                        <div class="relative">
+                            <input type="text" id="bepUnitVar" value="25,000" inputmode="numeric"
+                                oninput="handleCurrencyInput(this, 'bepUnitVarKor', calcBEP)"
+                                class="w-full rounded-xl border border-slate-300 bg-white pl-3.5 pr-9 py-2.5 text-base font-bold text-slate-900 tabular-nums focus:border-indigo-500 outline-none">
+                            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">원</span>
+                        </div>
+                        <p id="bepUnitVarKor" class="text-[11px] font-medium text-indigo-600 mt-1">이만오천 원</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">목표 월 영업이익 (선택)</label>
+                        <div class="relative">
+                            <input type="text" id="bepTargetProfit" value="3,000,000" inputmode="numeric"
+                                oninput="handleCurrencyInput(this, 'bepTargetKor', calcBEP)"
+                                class="w-full rounded-xl border border-slate-300 bg-white pl-3.5 pr-9 py-2.5 text-base font-bold text-slate-900 tabular-nums focus:border-indigo-500 outline-none">
+                            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">원</span>
+                        </div>
+                        <p id="bepTargetKor" class="text-[11px] font-medium text-indigo-600 mt-1">삼백만 원</p>
+                    </div>
+                </div>
+
+                <!-- BEP Results -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
+                    <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+                        <span class="text-[11px] font-semibold text-slate-500 block mb-1">단위당 공헌이익 / 공헌이익률</span>
+                        <div class="text-base sm:text-lg font-bold text-teal-700 tabular-nums"><span id="resBepContrib">25,000</span>원 <span class="text-xs font-medium text-slate-500">(<span id="resBepContribRate">50.0</span>%)</span></div>
+                    </div>
+                    <div class="bg-indigo-50/80 rounded-xl p-3.5 border border-indigo-200/80">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-semibold text-indigo-700">손익분기 판매수량 (BEP)</span>
+                            <button type="button" onclick="copyValue('resBepQty')" class="text-[10px] font-semibold text-indigo-700 bg-white/80 px-1.5 py-0.5 rounded">복사</button>
+                        </div>
+                        <div class="text-base sm:text-lg font-bold text-indigo-800 tabular-nums"><span id="resBepQty">200</span>개</div>
+                    </div>
+                    <div class="bg-indigo-50/80 rounded-xl p-3.5 border border-indigo-200/80">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-semibold text-indigo-700">손익분기 매출액 (BEP)</span>
+                            <button type="button" onclick="copyValue('resBepSales')" class="text-[10px] font-semibold text-indigo-700 bg-white/80 px-1.5 py-0.5 rounded">복사</button>
+                        </div>
+                        <div class="text-base sm:text-lg font-bold text-indigo-800 tabular-nums"><span id="resBepSales">10,000,000</span>원</div>
+                    </div>
+                    <div class="col-span-2 sm:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="bg-slate-900 rounded-xl p-4 text-white">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs font-medium text-slate-300">목표 이익 달성 필요 판매수량</span>
+                                <button type="button" onclick="copyValue('resTargetQty')" class="text-[10px] font-semibold text-white bg-white/15 px-1.5 py-0.5 rounded">복사</button>
+                            </div>
+                            <div class="text-lg font-bold tabular-nums"><span id="resTargetQty">320</span>개</div>
+                        </div>
+                        <div class="bg-slate-900 rounded-xl p-4 text-white">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs font-medium text-slate-300">목표 이익 달성 필요 매출액</span>
+                                <button type="button" onclick="copyValue('resTargetSales')" class="text-[10px] font-semibold text-white bg-white/15 px-1.5 py-0.5 rounded">복사</button>
+                            </div>
+                            <div class="text-lg font-bold tabular-nums"><span id="resTargetSales">16,000,000</span>원</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Disclaimer & Save Action -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                    <p class="flex items-center gap-1.5 text-[11px] text-slate-400">
+                        <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <span>※ 2026년 세법 기준 단순 추정치이며 개별 공제·감면·특례는 반영되지 않았습니다. 참고용으로만 활용해 주세요.</span>
+                    </p>
+                    <button type="button" onclick="saveCurrentToHistory('margin')" class="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition-colors shadow-sm shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                        계산 기록 저장
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- Global Disclaimer Footer                   -->
+    <!-- ========================================== -->
+    <footer class="mt-auto border-t border-slate-200/80 bg-slate-100/70">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-start sm:items-center gap-2.5 sm:gap-3.5">
+            <span class="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-900 text-white shrink-0">
+                2026년 세법 기준
+            </span>
+            <p class="text-xs text-slate-500 leading-relaxed">
+                ※ 본 계산기는 2026년 시행 세법 기준의 단순 추정치이며, 개별 공제·감면 및 특례 사항은 반영되지 않았습니다. 참고용으로만 활용해 주시고, 최종 신고 전 세무 전문가의 검토를 받으시기 바랍니다.
+            </p>
+        </div>
+    </footer>
+
+    <!-- ========================================== -->
+    <!-- History Slide-over Drawer                  -->
+    <!-- ========================================== -->
+    <div id="historyDrawerOverlay" onclick="toggleHistoryDrawer(false)" class="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-xs hidden transition-opacity"></div>
+    <aside id="historyDrawer" class="fixed top-0 right-0 z-50 h-full w-full max-w-sm bg-white shadow-2xl border-l border-slate-200 transform translate-x-full transition-transform duration-300 flex flex-col">
+        <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <h3 class="text-base font-bold text-slate-900">계산 기록</h3>
+            </div>
+            <div class="flex items-center gap-3">
+                <button type="button" onclick="clearHistory()" class="text-xs font-semibold text-rose-500 hover:text-rose-700">전체 삭제</button>
+                <button type="button" onclick="toggleHistoryDrawer(false)" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+        </div>
+        <div class="p-4 border-b border-slate-100 bg-slate-50">
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">저장 시 함께 남길 메모 (선택)</label>
+            <input type="text" id="historyMemo" placeholder="예: 3월 프리랜서 정산, 신규 비품 상각"
+                class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-indigo-500 outline-none">
+        </div>
+        <div id="historyList" class="flex-1 overflow-y-auto p-4 space-y-2.5">
+            <!-- Populated by JS -->
+        </div>
+    </aside>
+
+    <!-- ========================================== -->
+    <!-- Toast Notification                         -->
+    <!-- ========================================== -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-2">
+        <div class="bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2">
+            <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            <span id="toastMsg">복사되었습니다.</span>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- JavaScript Application Logic               -->
+    <!-- ========================================== -->
+    <script>
+        // ==========================================
+        // Global State & Constants
+        // ==========================================
+        let vatMode = 'inclusive';  // 'inclusive' | 'exclusive'
+        let whTab = 'biz';          // 'biz' | 'other' | 'daily' | 'fin'
+        let whMode = 'gross';       // 'gross' | 'net'
+        let incType = 'personal';   // 'personal' | 'corp'
+        let depMethod = 'straight'; // 'straight' | 'declining'
+
+        // 한국 법인세법 시행규칙 별표4 정률법 상각률표
+        const DB_RATES = {
+            2: 0.776, 3: 0.632, 4: 0.528, 5: 0.451, 6: 0.394, 7: 0.348,
+            8: 0.313, 9: 0.284, 10: 0.259, 11: 0.238, 12: 0.221, 13: 0.206,
+            14: 0.193, 15: 0.181, 16: 0.171, 17: 0.162, 18: 0.154, 19: 0.147,
+            20: 0.140, 25: 0.113, 30: 0.095, 40: 0.072, 50: 0.058
+        };
+
+        // 2026년 종합소득세 누진세율표
+        const PERSONAL_BRACKETS = [
+            { max: 14000000, rate: 6, ded: 0, label: '1,400만 원 이하' },
+            { max: 50000000, rate: 15, ded: 1260000, label: '1,400만 초과 ~ 5,000만 이하' },
+            { max: 88000000, rate: 24, ded: 5760000, label: '5,000만 초과 ~ 8,800만 이하' },
+            { max: 150000000, rate: 35, ded: 15440000, label: '8,800만 초과 ~ 1.5억 이하' },
+            { max: 300000000, rate: 38, ded: 19940000, label: '1.5억 초과 ~ 3억 이하' },
+            { max: 500000000, rate: 40, ded: 25940000, label: '3억 초과 ~ 5억 이하' },
+            { max: 1000000000, rate: 42, ded: 35940000, label: '5억 초과 ~ 10억 이하' },
+            { max: Infinity, rate: 45, ded: 65940000, label: '10억 원 초과' }
+        ];
+
+        // 2026년 법인세 누진세율표
+        const CORP_BRACKETS = [
+            { max: 200000000, rate: 9, ded: 0, label: '2억 원 이하' },
+            { max: 20000000000, rate: 19, ded: 20000000, label: '2억 초과 ~ 200억 이하' },
+            { max: 300000000000, rate: 21, ded: 420000000, label: '200억 초과 ~ 3,000억 이하' },
+            { max: Infinity, rate: 24, ded: 9420000000, label: '3,000억 원 초과' }
+        ];
+
+        // ==========================================
+        // Common Utilities
+        // ==========================================
+        function parseNum(str) {
+            if (typeof str === 'number') return isFinite(str) ? str : 0;
+            const cleaned = String(str || '').replace(/[^0-9.-]/g, '');
+            const num = parseFloat(cleaned);
+            return isFinite(num) && num >= 0 ? num : 0;
+        }
+
+        function fmt(num) {
+            if (!isFinite(num)) return '0';
+            return Math.round(num).toLocaleString('ko-KR');
+        }
+
+        function truncTax(num) {
+            if (!isFinite(num) || num <= 0) return 0;
+            const useTrunc10 = document.getElementById('globalTrunc10').checked;
+            return useTrunc10 ? Math.floor(num / 10) * 10 : Math.floor(num);
+        }
+
+        function numberToKorean(number) {
+            const num = Math.floor(parseNum(number));
+            if (num === 0) return '영 원';
+            if (num >= 1e16) return '금액이 너무 큽니다';
+
+            const units = ['', '만', '억', '조'];
+            const smallUnits = ['', '십', '백', '천'];
+            const digits = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
+
+            let result = '';
+            let unitIndex = 0;
+            let n = num;
+
+            while (n > 0) {
+                const chunk = n % 10000;
+                if (chunk > 0) {
+                    let chunkStr = '';
+                    let c = chunk;
+                    for (let i = 0; i < 4 && c > 0; i++) {
+                        const d = c % 10;
+                        if (d > 0) chunkStr = digits[d] + smallUnits[i] + chunkStr;
+                        c = Math.floor(c / 10);
+                    }
+                    result = chunkStr + units[unitIndex] + (result ? ' ' + result : '');
+                }
+                n = Math.floor(n / 10000);
+                unitIndex++;
+            }
+            return result + ' 원';
+        }
+
+        function handleCurrencyInput(el, korId, callback) {
+            const raw = parseNum(el.value);
+            el.value = raw > 0 ? raw.toLocaleString('ko-KR') : '';
+            if (korId) {
+                const korEl = document.getElementById(korId);
+                if (korEl) korEl.textContent = numberToKorean(raw);
+            }
+            if (typeof callback === 'function') callback();
+        }
+
+        function addQuickAmount(inputId, addVal, korId, callback) {
+            const el = document.getElementById(inputId);
+            if (!el) return;
+            const next = Math.min(parseNum(el.value) + addVal, 9999999999999);
+            el.value = next.toLocaleString('ko-KR');
+            if (korId) {
+                const korEl = document.getElementById(korId);
+                if (korEl) korEl.textContent = numberToKorean(next);
+            }
+            if (typeof callback === 'function') callback();
+        }
+
+        function resetAmount(inputId, korId, callback) {
+            const el = document.getElementById(inputId);
+            if (!el) return;
+            el.value = '0';
+            if (korId) {
+                const korEl = document.getElementById(korId);
+                if (korEl) korEl.textContent = '영 원';
+            }
+            if (typeof callback === 'function') callback();
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-2');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+            }, 2200);
+        }
+
+        function copyValue(elementId) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            const pureNumber = el.textContent.replace(/[^0-9.-]/g, '');
+            const temp = document.createElement('textarea');
+            temp.value = pureNumber;
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast(`숫자(${pureNumber})가 복사되었습니다.`);
+            } catch (e) {
+                showToast('복사에 실패했습니다.');
+            }
+            document.body.removeChild(temp);
+        }
+
+        // ==========================================
+        // Tab Switching (data-tab <-> panel id)
+        // ==========================================
+        function switchTab(tabId) {
+            // Hide all panels
+            document.querySelectorAll('.tab-panel').forEach(panel => {
+                panel.classList.add('hidden');
+            });
+            // Show target panel
+            const target = document.getElementById(tabId);
+            if (target) {
+                target.classList.remove('hidden');
+            }
+            // Update button active states
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                const isSelected = btn.getAttribute('data-tab') === tabId;
+                if (isSelected) {
+                    btn.className = 'tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow-sm';
+                } else {
+                    btn.className = 'tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:bg-slate-100 hover:text-slate-900';
+                }
+            });
+        }
+
+        // ==========================================
+        // 1. VAT Calculator
+        // ==========================================
+        function setVatMode(mode) {
+            vatMode = mode;
+            const incBtn = document.getElementById('vatModeInc');
+            const excBtn = document.getElementById('vatModeExc');
+            const label = document.getElementById('vatAmountLabel');
+
+            if (mode === 'inclusive') {
+                incBtn.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all bg-white text-indigo-700 shadow-sm';
+                excBtn.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-600 hover:text-slate-900';
+                label.textContent = '공급대가 (부가세 포함 금액)';
+            } else {
+                excBtn.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all bg-white text-indigo-700 shadow-sm';
+                incBtn.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-600 hover:text-slate-900';
+                label.textContent = '공급가액 (부가세 별도 금액)';
+            }
+            calcVAT();
+        }
+
+        function calcVAT() {
+            const amount = parseNum(document.getElementById('vatAmount').value);
+            const ratePct = parseFloat(document.getElementById('vatRate').value);
+            const rate = ratePct / 100;
+            const roundOpt = document.getElementById('vatRound').value;
+
+            document.getElementById('vatTaxTitle').textContent = ratePct === 10 ? '부가가치세 (VAT)' : `간이과세 납부세액 (${ratePct}%)`;
+
+            const applyRound = (val) => {
+                if (roundOpt === 'floor') return Math.floor(val);
+                if (roundOpt === 'floor10') return Math.floor(val / 10) * 10;
+                return Math.round(val);
+            };
+
+            let supply = 0, tax = 0, total = 0;
+
+            if (vatMode === 'inclusive') {
+                total = amount;
+                supply = applyRound(total / (1 + rate));
+                tax = total - supply;
+                document.getElementById('vatFormulaText').textContent =
+                    `공급가액 = ${fmt(total)} ÷ ${(1 + rate).toFixed(3).replace(/\.?0+$/, '')} = ${fmt(supply)}원  |  세액 = ${fmt(total)} - ${fmt(supply)} = ${fmt(tax)}원`;
+            } else {
+                supply = amount;
+                tax = applyRound(supply * rate);
+                total = supply + tax;
+                document.getElementById('vatFormulaText').textContent =
+                    `세액 = ${fmt(supply)} × ${ratePct}% = ${fmt(tax)}원  |  합계 = ${fmt(supply)} + ${fmt(tax)} = ${fmt(total)}원`;
+            }
+
+            document.getElementById('vatResSupply').textContent = fmt(supply);
+            document.getElementById('vatResTax').textContent = fmt(tax);
+            document.getElementById('vatResTotal').textContent = fmt(total);
+        }
+
+        // ==========================================
+        // 2. Withholding Tax Calculator
+        // ==========================================
+        function setWhTab(tab) {
+            whTab = tab;
+            document.querySelectorAll('.wh-tab').forEach(btn => {
+                btn.className = 'wh-tab px-3 py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+            });
+            document.getElementById('whTab-' + tab).className = 'wh-tab px-3 py-2 text-xs font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition-all';
+
+            document.getElementById('whModeWrapper').classList.toggle('hidden', tab === 'daily');
+            document.getElementById('whOtherExpenseWrap').classList.toggle('hidden', tab !== 'other');
+            document.getElementById('whStandardInputs').classList.toggle('hidden', tab === 'daily');
+            document.getElementById('whDailyInputs').classList.toggle('hidden', tab !== 'daily');
+            calcWithholding();
+        }
+
+        function setWhMode(mode) {
+            whMode = mode;
+            const gBtn = document.getElementById('whModeGross');
+            const nBtn = document.getElementById('whModeNet');
+            const label = document.getElementById('whAmountLabel');
+
+            if (mode === 'gross') {
+                gBtn.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition-all';
+                nBtn.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+                label.textContent = '세전 지급총액';
+            } else {
+                nBtn.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition-all';
+                gBtn.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+                label.textContent = '목표 실수령액 (세후 금액)';
+            }
+            calcWithholding();
+        }
+
+        function calcWithholding() {
+            const badge = document.getElementById('whSpecialBadge');
+            const badgeText = document.getElementById('whSpecialBadgeText');
+            badge.classList.add('hidden');
+
+            let gross = 0, incTax = 0, locTax = 0, net = 0;
+
+            if (whTab === 'daily') {
+                const wage = parseNum(document.getElementById('whDailyWage').value);
+                const days = Math.max(1, parseInt(document.getElementById('whDailyDays').value) || 1);
+                gross = wage * days;
+
+                const dailyTaxBase = Math.max(0, wage - 150000);
+                // 6% 세율 * (1 - 55% 근로소득세액공제) = 2.7%
+                const rawDailyIncTax = dailyTaxBase * 0.027;
+                let dailyIncTax = 0;
+
+                if (rawDailyIncTax < 1000) {
+                    dailyIncTax = 0;
+                    if (wage > 0) {
+                        badge.classList.remove('hidden');
+                        badgeText.textContent = '일별 산출 소득세가 1,000원 미만이므로 소액부징수(원천세 0원)가 자동 적용되었습니다.';
+                    }
+                } else {
+                    dailyIncTax = truncTax(rawDailyIncTax);
+                }
+
+                const dailyLocTax = truncTax(dailyIncTax * 0.1);
+                incTax = dailyIncTax * days;
+                locTax = dailyLocTax * days;
+                net = gross - incTax - locTax;
+            } else {
+                const inputVal = parseNum(document.getElementById('whAmount').value);
+                let incRate = 0.03;
+
+                if (whTab === 'biz') incRate = 0.03;
+                else if (whTab === 'fin') incRate = 0.14;
+                else if (whTab === 'other') {
+                    const expRate = parseInt(document.getElementById('whOtherRate').value) / 100;
+                    incRate = (1 - expRate) * 0.20;
+                }
+
+                const totalRate = incRate * 1.1;
+                gross = whMode === 'gross' ? inputVal : Math.round(inputVal / (1 - totalRate));
+
+                if (whTab === 'other') {
+                    const expRate = parseInt(document.getElementById('whOtherRate').value) / 100;
+                    const incomeAmt = gross * (1 - expRate);
+                    if (gross > 0 && incomeAmt <= 50000) {
+                        if (whMode === 'net') gross = inputVal;
+                        incTax = 0;
+                        locTax = 0;
+                        net = gross;
+                        badge.classList.remove('hidden');
+                        badgeText.textContent = `기타소득금액(${fmt(incomeAmt)}원)이 5만 원 이하이므로 과세최저한(비과세)이 적용되었습니다.`;
+                    } else {
+                        incTax = truncTax(gross * incRate);
+                        locTax = truncTax(incTax * 0.1);
+                        net = gross - incTax - locTax;
+                    }
+                } else {
+                    incTax = truncTax(gross * incRate);
+                    locTax = truncTax(incTax * 0.1);
+                    net = gross - incTax - locTax;
+                }
+            }
+
+            document.getElementById('whResGross').textContent = fmt(gross);
+            document.getElementById('whResIncTax').textContent = fmt(incTax);
+            document.getElementById('whResLocTax').textContent = fmt(locTax);
+            document.getElementById('whResTotalTax').textContent = fmt(incTax + locTax);
+            document.getElementById('whResNet').textContent = fmt(net);
+        }
+
+        // ==========================================
+        // 3. Income & Corporate Tax Calculator
+        // ==========================================
+        function setIncType(type) {
+            incType = type;
+            const pBtn = document.getElementById('incTabPersonal');
+            const cBtn = document.getElementById('incTabCorp');
+            if (type === 'personal') {
+                pBtn.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition-all';
+                cBtn.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+            } else {
+                cBtn.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition-all';
+                pBtn.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+            }
+            calcIncomeTax();
+        }
+
+        function calcIncomeTax() {
+            const base = parseNum(document.getElementById('incBase').value);
+            const brackets = incType === 'personal' ? PERSONAL_BRACKETS : CORP_BRACKETS;
+
+            let matchedIdx = 0;
+            for (let i = 0; i < brackets.length; i++) {
+                if (base <= brackets[i].max) {
+                    matchedIdx = i;
+                    break;
+                }
+            }
+
+            const b = brackets[matchedIdx];
+            const natTax = base > 0 ? truncTax(base * (b.rate / 100) - b.ded) : 0;
+            const locTax = truncTax(natTax * 0.1);
+            const totalTax = natTax + locTax;
+            const effRate = base > 0 ? ((totalTax / base) * 100).toFixed(1) : '0.0';
+
+            document.getElementById('incResRate').textContent = b.rate;
+            document.getElementById('incResEffRate').textContent = effRate;
+            document.getElementById('incResNat').textContent = fmt(natTax);
+            document.getElementById('incResLoc').textContent = fmt(locTax);
+            document.getElementById('incResTotal').textContent = fmt(totalTax);
+
+            const tbody = document.getElementById('incBracketBody');
+            tbody.innerHTML = brackets.map((row, idx) => {
+                const isMatch = idx === matchedIdx && base > 0;
+                return `
+                    <tr class="${isMatch ? 'bg-indigo-50/90 font-bold text-indigo-800' : 'text-slate-600'}">
+                        <td class="px-3.5 py-2.5 flex items-center gap-1.5">
+                            ${isMatch ? '<span class="w-1.5 h-1.5 rounded-full bg-indigo-600 inline-block"></span>' : ''}
+                            ${row.label}
+                        </td>
+                        <td class="px-3.5 py-2.5 text-right">${row.rate}%</td>
+                        <td class="px-3.5 py-2.5 text-right">${fmt(row.ded)}원</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 4. Depreciation Calculator
+        // ==========================================
+        function setDepMethod(method) {
+            depMethod = method;
+            const slBtn = document.getElementById('depMethodSL');
+            const dbBtn = document.getElementById('depMethodDB');
+            if (method === 'straight') {
+                slBtn.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition-all';
+                dbBtn.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+            } else {
+                dbBtn.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition-all';
+                slBtn.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+            }
+            calcDep();
+        }
+
+        function applyDepPreset(years, method) {
+            document.getElementById('depYears').value = years;
+            setDepMethod(method);
+        }
+
+        function getDecliningRate(years) {
+            if (DB_RATES[years]) return DB_RATES[years];
+            // 법인세법 정률법 상각률 공식 폴백: 1 - (0.05)^(1/n)
+            return Number((1 - Math.pow(0.05, 1 / years)).toFixed(3));
+        }
+
+        function calcDep() {
+            const cost = parseNum(document.getElementById('depCost').value);
+            const years = Math.max(2, Math.min(60, parseInt(document.getElementById('depYears').value) || 5));
+            const firstMonths = Math.max(1, Math.min(12, parseInt(document.getElementById('depMonths').value) || 12));
+            const salvage = cost > 1000 ? 1000 : 0;
+            const targetDepTotal = Math.max(0, cost - salvage);
+
+            const rate = depMethod === 'straight' ? (1 / years) : getDecliningRate(years);
+            const schedule = [];
+
+            let bookVal = cost;
+            let accum = 0;
+            let firstDep = 0;
+
+            if (cost > 0) {
+                const totalPeriods = firstMonths === 12 ? years : years + 1;
+
+                for (let i = 1; i <= totalPeriods; i++) {
+                    const startVal = bookVal;
+                    let monthsUsed = 12;
+                    if (i === 1) monthsUsed = firstMonths;
+                    else if (i === totalPeriods && firstMonths < 12) monthsUsed = 12 - firstMonths;
+
+                    let dep = 0;
+                    if (depMethod === 'straight') {
+                        if (i === totalPeriods) {
+                            dep = Math.max(0, startVal - salvage);
+                        } else {
+                            dep = Math.round(cost * rate * (monthsUsed / 12));
+                            if (startVal - dep < salvage) dep = Math.max(0, startVal - salvage);
+                        }
+                    } else {
+                        if (i === totalPeriods) {
+                            dep = Math.max(0, startVal - salvage);
+                        } else {
+                            dep = Math.round(startVal * rate * (monthsUsed / 12));
+                            if (startVal - dep < salvage) dep = Math.max(0, startVal - salvage);
+                        }
+                    }
+
+                    if (i === 1) firstDep = dep;
+                    accum += dep;
+                    bookVal = Math.max(0, startVal - dep);
+
+                    schedule.push({
+                        year: i,
+                        months: monthsUsed,
+                        startVal,
+                        dep,
+                        accum,
+                        endVal: bookVal
+                    });
+                }
+            }
+
+            const monthlyAvg = firstMonths > 0 ? Math.round(firstDep / firstMonths) : 0;
+
+            document.getElementById('depResFirst').textContent = fmt(firstDep);
+            document.getElementById('depResMonthly').textContent = fmt(monthlyAvg);
+            document.getElementById('depResRate').textContent = (rate * 100).toFixed(1);
+            document.getElementById('depResTarget').textContent = fmt(targetDepTotal);
+
+            const tbody = document.getElementById('depScheduleBody');
+            tbody.innerHTML = schedule.map(row => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-3 py-2 text-center font-semibold text-slate-500">${row.year}년차</td>
+                    <td class="px-3 py-2 text-center text-slate-500">${row.months}개월</td>
+                    <td class="px-3 py-2">${fmt(row.startVal)}원</td>
+                    <td class="px-3 py-2 font-bold text-indigo-700">${fmt(row.dep)}원</td>
+                    <td class="px-3 py-2 text-slate-500">${fmt(row.accum)}원</td>
+                    <td class="px-3 py-2 font-semibold text-slate-900">${fmt(row.endVal)}원</td>
+                </tr>
+            `).join('');
+        }
+
+        // ==========================================
+        // 5. Margin & BEP Calculator
+        // ==========================================
+        function calcMargin() {
+            const price = parseNum(document.getElementById('marginPrice').value);
+            const cost = parseNum(document.getElementById('marginCost').value);
+            const feeRate = Math.max(0, parseFloat(document.getElementById('marginFeeRate').value) || 0) / 100;
+            const extraCost = parseNum(document.getElementById('marginExtraCost').value);
+            const isVatInc = document.getElementById('marginVatInc').checked;
+
+            const feeAmt = Math.round(price * feeRate);
+            // 부가세 포함 시 매출부가세(price/11) - 매입부가세(cost/11)
+            const vatAmt = isVatInc ? Math.max(0, Math.round((price - cost) / 11)) : 0;
+            const netProfit = price - cost - feeAmt - extraCost - vatAmt;
+
+            const marginRate = price > 0 ? (netProfit / price) * 100 : 0;
+            const markupRate = cost > 0 ? (netProfit / cost) * 100 : 0;
+
+            document.getElementById('resMarginNet').textContent = fmt(netProfit);
+            document.getElementById('resMarginRate').textContent = marginRate.toFixed(1);
+            document.getElementById('resMarkupRate').textContent = markupRate.toFixed(1);
+            document.getElementById('resMarginFee').textContent = fmt(feeAmt);
+            document.getElementById('resMarginVat').textContent = fmt(vatAmt);
+
+            // Stacked Bar Visualization
+            const safeTotal = price > 0 ? price : 1;
+            const pctCost = Math.min(100, Math.max(0, (cost / safeTotal) * 100));
+            const pctFee = Math.min(100 - pctCost, Math.max(0, ((feeAmt + extraCost) / safeTotal) * 100));
+            const pctVat = Math.min(100 - pctCost - pctFee, Math.max(0, (vatAmt / safeTotal) * 100));
+            const pctNet = Math.max(0, 100 - pctCost - pctFee - pctVat);
+
+            document.getElementById('barPctCost').textContent = pctCost.toFixed(1) + '%';
+            document.getElementById('barPctFee').textContent = pctFee.toFixed(1) + '%';
+            document.getElementById('barPctVat').textContent = pctVat.toFixed(1) + '%';
+            document.getElementById('barPctNet').textContent = (netProfit > 0 ? pctNet : 0).toFixed(1) + '%';
+
+            document.getElementById('barCost').style.width = pctCost + '%';
+            document.getElementById('barFee').style.width = pctFee + '%';
+            document.getElementById('barVat').style.width = pctVat + '%';
+            document.getElementById('barNet').style.width = (netProfit > 0 ? pctNet : 0) + '%';
+        }
+
+        function calcBEP() {
+            const fixed = parseNum(document.getElementById('bepFixed').value);
+            const unitPrice = parseNum(document.getElementById('bepUnitPrice').value);
+            const unitVar = parseNum(document.getElementById('bepUnitVar').value);
+            const targetProfit = parseNum(document.getElementById('bepTargetProfit').value);
+
+            const contrib = unitPrice - unitVar;
+            const contribRate = unitPrice > 0 ? (contrib / unitPrice) * 100 : 0;
+
+            let bepQty = 0, bepSales = 0, targetQty = 0, targetSales = 0;
+
+            if (contrib > 0) {
+                bepQty = Math.ceil(fixed / contrib);
+                bepSales = bepQty * unitPrice;
+                targetQty = Math.ceil((fixed + targetProfit) / contrib);
+                targetSales = targetQty * unitPrice;
+            }
+
+            document.getElementById('resBepContrib').textContent = fmt(contrib);
+            document.getElementById('resBepContribRate').textContent = contribRate.toFixed(1);
+            document.getElementById('resBepQty').textContent = fmt(bepQty);
+            document.getElementById('resBepSales').textContent = fmt(bepSales);
+            document.getElementById('resTargetQty').textContent = fmt(targetQty);
+            document.getElementById('resTargetSales').textContent = fmt(targetSales);
+        }
+
+        // ==========================================
+        // History Drawer & LocalStorage
+        // ==========================================
+        const HISTORY_KEY = 'tax_calc_pro_history_v2';
+
+        function toggleHistoryDrawer(open) {
+            const overlay = document.getElementById('historyDrawerOverlay');
+            const drawer = document.getElementById('historyDrawer');
+            if (open) {
+                overlay.classList.remove('hidden');
+                drawer.classList.remove('translate-x-full');
+            } else {
+                overlay.classList.add('hidden');
+                drawer.classList.add('translate-x-full');
+            }
+        }
+
+        function getHistory() {
+            try {
+                return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveCurrentToHistory(type) {
+            const memo = document.getElementById('historyMemo').value.trim();
+            let title = '', mainVal = '', summary = '';
+
+            if (type === 'vat') {
+                title = '부가가치세';
+                mainVal = `세액 ${document.getElementById('vatResTax').textContent}원`;
+                summary = `공급가액 ${document.getElementById('vatResSupply').textContent}원 / 합계 ${document.getElementById('vatResTotal').textContent}원`;
+            } else if (type === 'withholding') {
+                title = '원천징수';
+                mainVal = `실수령 ${document.getElementById('whResNet').textContent}원`;
+                summary = `지급총액 ${document.getElementById('whResGross').textContent}원 / 원천세 ${document.getElementById('whResTotalTax').textContent}원`;
+            } else if (type === 'income') {
+                title = incType === 'personal' ? '종합소득세' : '법인세';
+                mainVal = `총 납부 ${document.getElementById('incResTotal').textContent}원`;
+                summary = `과표 ${document.getElementById('incBase').value}원 (세율 ${document.getElementById('incResRate').textContent}%)`;
+            } else if (type === 'depreciation') {
+                title = `감가상각(${depMethod === 'straight' ? '정액' : '정률'})`;
+                mainVal = `1차년도 ${document.getElementById('depResFirst').textContent}원`;
+                summary = `취득가액 ${document.getElementById('depCost').value}원 / ${document.getElementById('depYears').value}년`;
+            } else if (type === 'margin') {
+                title = '마진·BEP';
+                mainVal = `마진율 ${document.getElementById('resMarginRate').textContent}% / BEP ${document.getElementById('resBepQty').textContent}개`;
+                summary = `순이익 ${document.getElementById('resMarginNet').textContent}원 / BEP매출 ${document.getElementById('resBepSales').textContent}원`;
+            }
+
+            const item = {
+                id: Date.now(),
+                title,
+                memo,
+                mainVal,
+                summary,
+                time: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
+            };
+
+            const list = getHistory();
+            list.unshift(item);
+            try {
+                localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 30)));
+            } catch (e) {}
+
+            document.getElementById('historyMemo').value = '';
+            renderHistory();
+            showToast('계산 기록이 저장되었습니다.');
+        }
+
+        function deleteHistory(id) {
+            const list = getHistory().filter(item => item.id !== id);
+            try {
+                localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+            } catch (e) {}
+            renderHistory();
+        }
+
+        function clearHistory() {
+            try {
+                localStorage.removeItem(HISTORY_KEY);
+            } catch (e) {}
+            renderHistory();
+            showToast('모든 계산 기록이 삭제되었습니다.');
+        }
+
+        function renderHistory() {
+            const list = getHistory();
+            document.getElementById('historyBadgeCount').textContent = list.length;
+            const container = document.getElementById('historyList');
+
+            if (list.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 text-xs text-slate-400">
+                        저장된 계산 기록이 없습니다.<br>각 계산기 하단의 [계산 기록 저장] 버튼을 눌러보세요.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = list.map(item => `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 transition-colors">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">${item.title}</span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] text-slate-400">${item.time}</span>
+                            <button type="button" onclick="deleteHistory(${item.id})" class="text-slate-400 hover:text-rose-500" title="삭제">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+                    ${item.memo ? `<div class="text-xs font-semibold text-slate-800 mb-0.5">${item.memo}</div>` : ''}
+                    <div class="text-sm font-bold text-slate-900 tabular-nums">${item.mainVal}</div>
+                    <div class="text-[11px] text-slate-500 tabular-nums mt-0.5">${item.summary}</div>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // Safe Independent Initialization
+        // ==========================================
+        function recalculateAll() {
+            try { calcVAT(); } catch (e) { console.error('VAT calc error:', e); }
+            try { calcWithholding(); } catch (e) { console.error('Withholding calc error:', e); }
+            try { calcIncomeTax(); } catch (e) { console.error('Income calc error:', e); }
+            try { calcDep(); } catch (e) { console.error('Dep calc error:', e); }
+            try { calcMargin(); } catch (e) { console.error('Margin calc error:', e); }
+            try { calcBEP(); } catch (e) { console.error('BEP calc error:', e); }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            recalculateAll();
+            renderHistory();
+            switchTab('tab-vat');
+        });
+    </script>
+</body>
+</html>
